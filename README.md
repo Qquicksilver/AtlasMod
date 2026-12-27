@@ -1,0 +1,51 @@
+<p align="center">
+  <img src="logo.png" width="128" alt="Atlas logo">
+</p>
+
+# Atlas
+
+A hub for your Geometry Dash demon progress: player profiles, skill charts, level advice, goals and the Pointercrate list, all in game.
+
+Windows only. Needs Geometry Dash 2.2091 and [Geode](https://geode-sdk.org).
+
+## Features
+
+- **Profile:** your icon, stars rank, top 3 hardest demons, a skill chart and an About Me.
+- **Advisor:** suggests levels for your strongest and weakest skills, based on the demons you've beaten.
+- **List:** the Pointercrate demon list with your completions marked, plus the top 100 players.
+- **Players:** look up any GD player and open their GD or Atlas profile.
+- **Goals:** pick a target level and set a goal for the year.
+- **Possible Hardest tag:** marks demons that would become your new hardest, in Atlas and in GD's own level lists.
+- **Your style:** accent colours, light mode, custom music and a background that reacts to it.
+
+The Advisor and skill chart unlock once you've beaten 5 demons that have a tier on GDDL.
+
+## Install
+
+1. Install [Geode](https://geode-sdk.org/install) if you don't have it.
+2. Download `quicksilver.atlas.geode` from the [latest release](../../releases/latest).
+3. Close Geometry Dash and put the file in `Geometry Dash/geode/mods`.
+4. Start the game. If Geode says **Argon** or **Node IDs** is missing, install it from Geode's mod list and restart.
+5. Open Atlas with its button on the main menu or the Create page.
+
+To update, replace the file with the newer one.
+
+## Your data
+
+Nothing from your profile is uploaded until you agree. Atlas asks the first time you open it while logged in.
+
+If you say yes, it uploads your GD name and account ID, About Me, skill chart values, top 3 hardest levels and visibility setting. **Private** also uploads your GD friends' account IDs, so only they can see your full profile.
+
+In **Settings > Account** you can switch between Public, Private and Closed, turn off automatic publishing, or delete your online profile.
+
+Your account is verified through Argon. Your GD password is never sent to the Atlas server. The full list of services Atlas contacts is in [about.md](about.md).
+
+## Credits
+
+- [Geode](https://geode-sdk.org), the mod loader
+- [Pointercrate](https://pointercrate.com), the demon list and player ranking
+- [GDDL](https://gdladder.com), demon tiers and skill tags
+- [Argon](https://github.com/GlobedGD/argon) by the Globed team, account verification
+- Level Thumbnails, level images
+
+Atlas is a fan project. It isn't affiliated with RobTop Games or any of the services above.
