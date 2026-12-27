@@ -5,7 +5,7 @@
 	},
 	"id": "quicksilver.atlas",
 	"name": "Atlas",
-	"version": "v1.0.1",
+	"version": "v1.0.2",
 	"developer": "Quicksilver",
 	"description": "Player profiles, the demon list, level advice and yearly goals in one Atlas hub.",
 	"tags": ["interface", "online", "enhancement"],
@@ -16,6 +16,7 @@
 	},
 	"dependencies": {
 		"geode.node-ids": ">=v1.24.1",
-		"dankmeme.argon": ">=v2.0.0-beta.1"
+		"dankmeme.argon": ">=v2.0.0-beta.1",
+		"prevter.imageplus": ">=v1.2.0"
 	}
 }

@@ -49,4 +49,4 @@ Thanks to the people behind all of these.
 
 ## Requirements
 
-Windows, Geometry Dash 2.2091, and the **Node IDs** and **Argon** mods.
+Windows, Geometry Dash 2.2091, and the **Node IDs**, **Argon** and **ImagePlus** mods.

@@ -25,7 +25,7 @@ The Advisor and skill chart unlock once you've beaten 5 demons that have a tier 
 1. Install [Geode](https://geode-sdk.org/install) if you don't have it.
 2. Download `quicksilver.atlas.geode` from the [latest release](../../releases/latest).
 3. Start Geometry Dash, open Geode from the main menu and go to Geode's settings.
-4. Click **Install from File**, pick `quicksilver.atlas.geode`, then restart the game. If Geode says **Argon** or **Node IDs** is missing, install it from Geode's mod list and restart again.
+4. Click **Install from File**, pick `quicksilver.atlas.geode`, then restart the game. If Geode says **Argon**, **Node IDs** or **ImagePlus** is missing, install it from Geode's mod list and restart again.
 5. Open Atlas with its button on the main menu or the Create page.
 
 To update, download the newer file and install it the same way.
@@ -46,6 +46,7 @@ Your account is verified through Argon. Your GD password is never sent to the At
 - [Pointercrate](https://pointercrate.com), the demon list and player ranking
 - [GDDL](https://gdladder.com), demon tiers and skill tags
 - [Argon](https://github.com/GlobedGD/argon) by the Globed team, account verification
+- [ImagePlus](https://github.com/prevter/imageplus) by prevter, reads the level thumbnail format
 - Level Thumbnails, level images
 
 Atlas is a fan project. It isn't affiliated with RobTop Games or any of the services above.
