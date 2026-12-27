@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 using namespace geode::prelude;
 namespace th = atlas::theme;
@@ -13,6 +14,13 @@ namespace atlas::ui {
         // (they overlap the scroll view), ScrollLayer stays below (0) so buttons see a touch first without swallowing it.
         constexpr int kBarPriority = -129;
         constexpr int kScrollPriority = 0;
+        constexpr int kFloatingPriority = -132; // above page menus, the scrollbar and the drag bar; popups stay above
+
+        // The floating menus that are on screen right now (main thread only; each removes itself).
+        std::vector<FloatingMenu*>& floating() {
+            static std::vector<FloatingMenu*> list;
+            return list;
+        }
 
         bool insideNode(CCNode* node, CCTouch* touch) {
             if (!node) return false;
@@ -157,6 +165,7 @@ namespace atlas::ui {
 
     bool ScrollMenu::ccTouchBegan(CCTouch* touch, CCEvent* event) {
         m_dragged = false;
+        if (FloatingMenu::covers(touch)) return false;
         // Buttons scrolled out of the view (or under the sidebar edge) must not react.
         if (auto scroll = this->findScroll()) {
             if (!insideNode(scroll, touch)) return false;
@@ -191,6 +200,46 @@ namespace atlas::ui {
             return;
         }
         CCMenu::ccTouchCancelled(touch, event);
+    }
+
+    // ---- FloatingMenu ----------------------------------------------------------------------------------------------
+    FloatingMenu* FloatingMenu::create() {
+        auto ret = new FloatingMenu();
+        if (ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+
+    FloatingMenu::~FloatingMenu() {
+        std::erase(floating(), this);
+    }
+
+    void FloatingMenu::onEnter() {
+        CCMenu::onEnter();
+        std::erase(floating(), this);
+        floating().push_back(this);
+    }
+
+    void FloatingMenu::onExit() {
+        std::erase(floating(), this);
+        CCMenu::onExit();
+    }
+
+    void FloatingMenu::registerWithTouchDispatcher() {
+        CCDirector::get()->getTouchDispatcher()->addTargetedDelegate(this, kFloatingPriority, true);
+    }
+
+    bool FloatingMenu::covers(CCTouch* touch) {
+        for (auto menu : floating()) {
+            if (!menu->isVisible() || !menu->getChildren()) continue;
+            for (auto child : CCArrayExt<CCNode*>(menu->getChildren())) {
+                if (child->isVisible() && insideNode(child, touch)) return true;
+            }
+        }
+        return false;
     }
 
     // ---- makeScroll ------------------------------------------------------------------------------------------------
@@ -263,7 +312,7 @@ namespace atlas::ui {
     }
 
     bool DragBar::ccTouchBegan(CCTouch* touch, CCEvent*) {
-        if (!this->isVisible() || !insideNode(m_view, touch)) return false;
+        if (!this->isVisible() || !insideNode(m_view, touch) || FloatingMenu::covers(touch)) return false;
         auto p = this->convertTouchToNodeSpace(touch);
         if (p.x < -8.f || p.x > m_w + 8.f || p.y < 0.f || p.y > 16.f) return false;
         // Do not change the value yet: a scroll gesture that starts on the bar must not drag it.

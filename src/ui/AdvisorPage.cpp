@@ -68,15 +68,15 @@ namespace atlas {
             return node;
         }
 
-        // Skillset chip: light (filled) or outlined. Anchored bottom-left.
+        // Skillset chip: primary (accent outline, bright text) or secondary (grey outline, dim text). Anchored bottom-left.
         CCNode* makeChip(std::string const& text, bool light, float s, ccColor3B cardFill) {
-            auto l = lab(text, true, 9.f, s, light ? th::pal().pillText : th::pal().text);
+            auto l = lab(text, true, 9.f, s, light ? th::pal().heading : th::pal().textSub);
             float h = 18.f * s;
             float w = labW(l) + 16.f * s;
             auto node = CCNode::create();
             node->setContentSize({w, h});
             node->setAnchorPoint({0.f, 0.f});
-            if (light) node->addChild(th::rounded({w, h}, th::pal().pillHi), 0);
+            if (light) node->addChild(th::accentOutline({w, h}), 0);
             else node->addChild(th::panel({w, h}, cardFill, th::pal().borderHi), 0);
             l->setPosition({w / 2.f, h / 2.f});
             node->addChild(l, 1);
@@ -244,8 +244,8 @@ namespace atlas {
 
         // locked / loading state
         if (!m_web.unlocked) {
-            std::string msg = skills::scanning() ? "Reading your demons..."
-                : m_web.readFailed ? skills::kReadFailedText : "Beat 5 GDDL-rated demons to unlock your skill web";
+            std::string msg = skills::scanning() ? std::string("Reading your demons...")
+                : m_web.readFailed ? std::string(skills::kReadFailedText) : skills::unlockText(m_web.ratedDemons);
             auto note = lab(msg, false, 13.f, s, th::pal().text);
             th::fitWidth(note, radius * 1.5f);
             float nw = labW(note) + 24.f * s, nh = 30.f * s;
@@ -322,8 +322,8 @@ namespace atlas {
             bool selected = d == m_selected[column];
             auto node = CCNode::create();
             node->setContentSize({segW * s, segH * s});
-            if (selected) node->addChild(th::accentPanel({segW * s, segH * s}, th::pal().pillHi), 0);
-            auto label = lab(skills::kTabNames[d], true, 10.f, s, selected ? th::pal().pillText : th::pal().textDim);
+            if (selected) node->addChild(th::accentOutline({segW * s, segH * s}), 0);
+            auto label = lab(skills::kTabNames[d], true, 10.f, s, selected ? th::pal().heading : th::pal().textDim);
             th::fitWidth(label, (segW - 6.f) * s);
             label->setPosition({segW * s / 2.f, segH * s / 2.f});
             node->addChild(label, 1);
@@ -438,8 +438,8 @@ namespace atlas {
         };
 
         if (!m_web.unlocked) {
-            addMessage(skills::scanning() ? "Loading..."
-                : m_web.readFailed ? skills::kReadFailedText : "Unlocks after 5 GDDL-rated demons");
+            addMessage(skills::scanning() ? std::string("Loading...")
+                : m_web.readFailed ? std::string(skills::kReadFailedText) : skills::unlockText(m_web.ratedDemons));
         } else if (state.status != 2) {
             for (int i = 0; i < 3; i++) addCard(i, nullptr);
         } else if (state.recs.empty()) {

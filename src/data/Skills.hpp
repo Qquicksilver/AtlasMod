@@ -57,6 +57,9 @@ namespace atlas::skills {
     // Shown instead of "beat 5 demons" when readFailed.
     inline constexpr char const* kReadFailedText = "Couldn't read tiers from GDDL - try again later";
 
+    // Locked text with progress: how many of the kUnlockDemons GDDL-rated demons are beaten.
+    std::string unlockText(int ratedDemons);
+
     Web compute();
 
     // ---- background scan ---------------------------------------------------------

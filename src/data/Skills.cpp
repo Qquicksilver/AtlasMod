@@ -61,6 +61,12 @@ namespace atlas::skills {
         return kTagNames[tagID];
     }
 
+    std::string unlockText(int ratedDemons) {
+        if (ratedDemons <= 0) return fmt::format("Beat {} GDDL-rated demons to unlock", kUnlockDemons);
+        return fmt::format("{} of {} GDDL-rated demons beaten - {} more to unlock", ratedDemons, kUnlockDemons,
+                           std::max(0, kUnlockDemons - ratedDemons));
+    }
+
     // ---- skill web ------------------------------------------------------------------
     Web compute() {
         Web web;

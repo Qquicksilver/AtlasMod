@@ -19,6 +19,8 @@ namespace atlas::settings {
         constexpr char const* kPulseOffset = "appearance/reactive-offset-ms";
         constexpr char const* kThumbnails = "appearance/thumbnails";
 
+        constexpr char const* kCheckUpdates = "updates/check";
+
         constexpr char const* kVisibility = "account/visibility";
         constexpr char const* kAutoPublish = "account/auto-publish";
         constexpr char const* kConsent = "account/publish-consent";
@@ -133,6 +135,13 @@ namespace atlas::settings {
         setPulseOffsetMs(kDefaultPulseOffset);
         setPanelOpacity(kDefaultPanelOpacity);
         setThumbnails(kDefaultThumbnails);
+    }
+
+    bool checkUpdates() {
+        return Mod::get()->getSavedValue<bool>(kCheckUpdates, kDefaultCheckUpdates);
+    }
+    void setCheckUpdates(bool value) {
+        Mod::get()->setSavedValue<bool>(kCheckUpdates, value);
     }
 
     // ---- Account ----------------------------------------------------------------------------------------------------

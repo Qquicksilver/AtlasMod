@@ -43,6 +43,7 @@ After you agree, and while Auto-publish is on, Atlas updates it when something c
 - **Geometry Dash's servers** - player stats and name searches, and your friends list when you publish with Private visibility.
 - **Pointercrate** (pointercrate.com) - the demon list and player ranking; your GD name is searched for your rank.
 - **GDDL** (gdladder.com) - demon tiers, skill tags and level search.
+- **GitHub** (api.github.com) - asked at most every 6 hours whether a newer Atlas is out. Nothing about you is sent; like any website, GitHub sees your IP address. You can turn this off in Settings ("Check for updates").
 - **Level Thumbnails** (levelthumbs.prevter.me) and the thumbnail links of the Pointercrate list (usually YouTube) - level images. You can turn images off in Settings > Appearance.
 
 Thanks to the people behind all of these.

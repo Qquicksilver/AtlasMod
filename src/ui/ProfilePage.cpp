@@ -40,15 +40,15 @@ namespace atlas {
         return value < 0 ? "-" + s : s;
     }
 
-    // Light "pill" with dark text, or a dark pill with light text.
+    // Highlighted pill (accent outline) or a plain dark pill; light text in both.
     static CCNode* makePill(std::string const& text, float designH, float unit, bool light, float padding, float& outW) {
-        auto lbl = th::labelPx(text, "bigFont.fnt", designH * 0.62f, unit, light ? th::pal().pillText : th::pal().heading);
+        auto lbl = th::labelPx(text, "bigFont.fnt", designH * 0.62f, unit, th::pal().heading);
         float w = lbl->getContentSize().width * lbl->getScale() + padding * 2.f * unit;
         float h = designH * unit;
         auto node = CCNode::create();
         node->setContentSize({w, h});
         node->setAnchorPoint({0.5f, 0.5f});
-        node->addChild(th::rounded({w, h}, light ? th::pal().pillBg : th::pal().pillSoft), 0);
+        node->addChild(light ? th::accentOutline({w, h}) : static_cast<CCNode*>(th::rounded({w, h}, th::pal().pillSoft)), 0);
         lbl->setPosition({w / 2.f, h / 2.f});
         node->addChild(lbl, 1);
         outW = w;
@@ -478,8 +478,8 @@ namespace atlas {
         panel->addChild(skillWeb, 2);
 
         if (!web.unlocked) {
-            std::string msg = skills::scanning() ? "Reading your demons..."
-                : web.readFailed ? skills::kReadFailedText : "Beat 5 GDDL-rated demons to unlock";
+            std::string msg = skills::scanning() ? std::string("Reading your demons...")
+                : web.readFailed ? std::string(skills::kReadFailedText) : skills::unlockText(web.ratedDemons);
             auto note = th::labelPx(msg, "chatFont.fnt", 15.f, m_u, th::pal().text);
             th::fitWidth(note, pw - 24.f * m_u);
             note->setPosition({pw / 2.f, L(252.f)});

@@ -35,8 +35,8 @@ namespace atlas::ui {
             }
             auto node = CCNode::create();
             node->setContentSize({size, size});
-            node->addChild(th::rounded({size, size}, th::pal().pillBg), 0);
-            auto l = th::labelPx("GD", "bigFont.fnt", 18.f, s, th::pal().pillText);
+            node->addChild(th::accentOutline({size, size}), 0);
+            auto l = th::labelPx("GD", "bigFont.fnt", 18.f, s, th::pal().heading);
             th::fitWidth(l, size * 0.8f);
             l->setPosition({size / 2.f, size / 2.f});
             node->addChild(l, 1);

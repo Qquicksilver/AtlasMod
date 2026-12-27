@@ -5,6 +5,7 @@
 
 #include <optional>
 
+#include "data/Update.hpp"
 #include "ui/AtlasLayer.hpp"
 
 using namespace geode::prelude;
@@ -15,7 +16,9 @@ class $modify(AtlasMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         if (auto menu = this->getChildByID("bottom-menu")) {
-            menu->addChild(atlas::createAtlasButton(this, menu_selector(AtlasMenuLayer::onAtlas)));
+            auto button = atlas::createAtlasButton(this, menu_selector(AtlasMenuLayer::onAtlas));
+            if (atlas::update::available()) atlas::addUpdateDot(button); // cached answer only, no request here
+            menu->addChild(button);
             menu->updateLayout();
         }
         return true;
@@ -32,6 +35,7 @@ class $modify(AtlasCreatorLayer, CreatorLayer) {
         if (!CreatorLayer::init()) return false;
 
         auto button = atlas::createAtlasButton(this, menu_selector(AtlasCreatorLayer::onAtlas));
+        if (atlas::update::available()) atlas::addUpdateDot(button);
         if (auto menu = this->getChildByID("bottom-left-menu")) {
             menu->addChild(button);
             menu->updateLayout();

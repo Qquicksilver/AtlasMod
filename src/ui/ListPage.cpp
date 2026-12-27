@@ -103,15 +103,15 @@ namespace atlas {
             return node;
         }
 
-        // Light (filled) pill. Anchored bottom-left.
+        // Highlighted (outlined) pill. Anchored bottom-left.
         CCNode* makePill(std::string const& text, float s) {
-            auto l = lab(text, true, 10.f, s, th::pal().pillText);
+            auto l = lab(text, true, 10.f, s, th::pal().heading);
             float h = 22.f * s;
             float w = labW(l) + 22.f * s;
             auto node = CCNode::create();
             node->setContentSize({w, h});
             node->setAnchorPoint({0.f, 0.f});
-            node->addChild(th::rounded({w, h}, th::pal().pillBg), 0);
+            node->addChild(th::accentOutline({w, h}), 0);
             l->setPosition({w / 2.f, h / 2.f});
             node->addChild(l, 1);
             return node;
@@ -346,8 +346,8 @@ namespace atlas {
             bool selected = t == m_tab;
             auto node = CCNode::create();
             node->setContentSize({segW * s, segH * s});
-            if (selected) node->addChild(th::accentPanel({segW * s, segH * s}, th::pal().pillHi), 0);
-            auto label = lab(kTabNames[t], true, 10.f, s, selected ? th::pal().pillText : th::pal().textDim);
+            if (selected) node->addChild(th::accentOutline({segW * s, segH * s}), 0);
+            auto label = lab(kTabNames[t], true, 10.f, s, selected ? th::pal().heading : th::pal().textDim);
             th::fitWidth(label, (segW - 8.f) * s);
             label->setPosition({segW * s / 2.f, segH * s / 2.f});
             node->addChild(label, 1);

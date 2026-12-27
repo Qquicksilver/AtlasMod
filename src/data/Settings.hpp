@@ -65,6 +65,11 @@ namespace atlas::settings {
     // Puts every appearance setting back to its default (the music folder is cleared too).
     void resetAppearance();
 
+    // "Check for updates" (updates/check). Not an appearance setting: resetAppearance() leaves it alone.
+    constexpr bool kDefaultCheckUpdates = true;
+    bool checkUpdates();
+    void setCheckUpdates(bool value);
+
     // ---- Account (Atlas online profile), Mod saved values account/* ----
     enum class Visibility : int { Public = 0, Private = 1, Closed = 2 };
     constexpr Visibility kDefaultVisibility = Visibility::Public;

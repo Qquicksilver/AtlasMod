@@ -32,6 +32,20 @@ namespace atlas::ui {
         bool m_dragged = false;
     };
 
+    // A menu for buttons that float above a page (the "Update Atlas" button). It takes its touches before every menu and
+    // scroll view below and swallows them. ScrollMenu and DragBar also ignore a touch that is on one of its buttons, so
+    // nothing underneath reacts even if the dispatcher orders the handlers differently (GD's forced popup priorities).
+    class FloatingMenu : public cocos2d::CCMenu {
+    public:
+        static FloatingMenu* create();
+        static bool covers(cocos2d::CCTouch* touch); // is the touch on a visible floating button?
+
+        ~FloatingMenu() override;
+        void onEnter() override;
+        void onExit() override;
+        void registerWithTouchDispatcher() override;
+    };
+
     // Creates the scroll view of `viewSize` at `pos` (bottom-left corner) inside `parent` at `z`, plus its scrollbar at
     // z + 1. `barMargin` is the gap between the scrollbar and the view's right edge.
     geode::ScrollLayer* makeScroll(cocos2d::CCNode* parent, cocos2d::CCSize viewSize, cocos2d::CCPoint pos, int z,

@@ -5,6 +5,7 @@
 #include "../audio/AtlasMusic.hpp"
 #include "../data/AtlasServer.hpp"
 #include "../data/Settings.hpp"
+#include "../data/Update.hpp"
 #include "../platform/FolderPick.hpp"
 
 #include <Geode/ui/ColorPickPopup.hpp>
@@ -52,6 +53,9 @@ namespace atlas {
             {"Account", "Your online profile: who can see it, publishing and deleting it"},
         };
         constexpr int kCategoryCount = 2;
+        // "About Atlas" card under the categories
+        constexpr float kAboutTop = kHomeFirstTop + kCategoryCount * kHomeStride + 8.f;
+        constexpr float kAboutH = 180.f;
 
         struct Preset {
             char const* name;
@@ -230,7 +234,7 @@ namespace atlas {
         m_publishLine = {};
         m_verifyItem = nullptr;
         server::setListener(nullptr); // buildAccount sets it again
-        float total = kHomeFirstTop + kCategoryCount * kHomeStride + kPad;
+        float total = kAboutTop + kAboutH + kPad;
         if (m_screen == ScreenAppearance) total = this->appearanceHeight();
         else if (m_screen == ScreenAccount) total = this->accountHeight();
         m_contentH = std::max(total * m_s, m_size.height); // never shorter than the page
@@ -283,6 +287,47 @@ namespace atlas {
             hit->setContentSize({sec.w * s, kHomeCardH * s});
             addItem(sec, hit, menu_selector(SettingsPage::onOpenCategory), this, sec.w / 2.f, kHomeCardH / 2.f, i);
         }
+
+        // ---- About Atlas ----
+        auto const& pal = th::pal();
+        auto sec = makeSec(layer, m_contentH, s, kAboutTop, kAboutH, pal.panel, pal.border);
+        put(sec.node, lab("About Atlas", true, 16.f, s, pal.textHi), sec.x(kInner), sec.y(26.f));
+
+        std::string version = fmt::format("Version {}{}", Mod::get()->getVersion().toVString(),
+                                          update::testBuild() ? " - TEST BUILD" : "");
+        put(sec.node, lab(version, false, 13.f, s, pal.text), sec.x(kInner), sec.y(52.f));
+
+        std::string state;
+        ccColor3B stateColor = pal.textSub;
+        switch (update::status()) {
+            case update::Status::Off: state = "Update checks are off"; break;
+            case update::Status::Available:
+                state = update::latestText() + " available";
+                stateColor = th::kBlueTo;
+                break;
+            case update::Status::Checking: state = "Checking for updates..."; break;
+            case update::Status::UpToDate: state = "Up to date"; break;
+            case update::Status::Unknown: state = "Couldn't check for updates"; break;
+        }
+        put(sec.node, lab(state, false, 13.f, s, stateColor), sec.x(kInner), sec.y(74.f));
+
+        put(sec.node, lab("Check for updates", true, 14.f, s, pal.text), sec.x(kInner), sec.y(108.f));
+        addItem(sec, makeSwitch(settings::checkUpdates(), s), menu_selector(SettingsPage::onToggleUpdates), this,
+                sec.w - kInner - 26.f, 108.f);
+
+        float bw = 170.f * s, bh = 34.f * s;
+        auto bug = CCNode::create();
+        bug->setContentSize({bw, bh});
+        bug->setAnchorPoint({0.5f, 0.5f});
+        bug->addChild(th::accentPanel({bw, bh}, pal.panel), 0);
+        auto bugText = lab("Report a bug", true, 13.f, s, pal.text);
+        bugText->setPosition({bw / 2.f, bh / 2.f});
+        bug->addChild(bugText, 1);
+        addItem(sec, bug, menu_selector(SettingsPage::onReportBug), this, kInner + 85.f, 148.f);
+    }
+
+    void SettingsPage::updateInfoChanged() {
+        if (m_screen == ScreenHome) this->rebuildLater();
     }
 
     // ---- appearance ---------------------------------------------------------------------------------------------------
@@ -511,8 +556,8 @@ namespace atlas {
                 auto node = CCNode::create();
                 node->setContentSize({segW * s, segH * s});
                 node->setAnchorPoint({0.5f, 0.5f});
-                if (selected) node->addChild(th::accentPanel({segW * s, segH * s}, pal.pillHi), 0);
-                auto label = lab(kModes[i].name, true, 11.f, s, selected ? pal.pillText : pal.textDim);
+                if (selected) node->addChild(th::accentOutline({segW * s, segH * s}), 0);
+                auto label = lab(kModes[i].name, true, 11.f, s, selected ? pal.heading : pal.textDim);
                 th::fitWidth(label, (segW - 8.f) * s);
                 label->setPosition({segW * s / 2.f, segH * s / 2.f});
                 node->addChild(label, 1);
@@ -773,8 +818,8 @@ namespace atlas {
                 auto node = CCNode::create();
                 node->setContentSize({segW * s, segH * s});
                 node->setAnchorPoint({0.5f, 0.5f});
-                if (selected) node->addChild(th::accentPanel({segW * s, segH * s}, pal.pillHi), 0);
-                auto label = lab(kVisibilities[i].name, true, 12.f, s, selected ? pal.pillText : pal.textDim);
+                if (selected) node->addChild(th::accentOutline({segW * s, segH * s}), 0);
+                auto label = lab(kVisibilities[i].name, true, 12.f, s, selected ? pal.heading : pal.textDim);
                 th::fitWidth(label, (segW - 8.f) * s);
                 label->setPosition({segW * s / 2.f, segH * s / 2.f});
                 node->addChild(label, 1);
@@ -960,6 +1005,16 @@ namespace atlas {
     void SettingsPage::onToggleThumbnails(CCObject*) {
         settings::setThumbnails(!settings::thumbnails());
         this->rebuildLater(); // the switch is redrawn; Atlas pages read the setting whenever they are built
+    }
+
+    void SettingsPage::onToggleUpdates(CCObject*) {
+        settings::setCheckUpdates(!settings::checkUpdates());
+        update::settingChanged(); // starts a due check and updates the "Update Atlas" button
+        this->rebuildLater();
+    }
+
+    void SettingsPage::onReportBug(CCObject*) {
+        update::openBugReportPage();
     }
 
     void SettingsPage::onReset(CCObject*) {

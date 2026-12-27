@@ -1,5 +1,11 @@
 # Atlas Changelog
 
+## v1.0.3
+- Atlas now shows an "Update Atlas" button when a new version is out. You can turn the check off in Settings.
+- Selected tabs, options and highlight pills are now an outline in your accent colour with light text.
+- The locked skill web now shows how many GDDL-rated demons you have out of 5.
+- Settings has an "About Atlas" section with your version and a "Report a bug" button.
+
 ## v1.0.2
 - Fixed level thumbnails not showing for players without the ImagePlus mod. Atlas now requires ImagePlus.
 

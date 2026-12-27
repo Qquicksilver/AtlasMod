@@ -5,8 +5,16 @@
 	},
 	"id": "quicksilver.atlas",
 	"name": "Atlas",
-	"version": "v1.0.2",
+	"version": "v1.0.3",
 	"developer": "Quicksilver",
+	"links": {
+		"homepage": "https://github.com/Qquicksilver/AtlasMod",
+		"source": "https://github.com/Qquicksilver/AtlasMod"
+	},
+	"issues": {
+		"info": "Report bugs on GitHub. Say which Atlas version you have.",
+		"url": "https://github.com/Qquicksilver/AtlasMod/issues"
+	},
 	"description": "Player profiles, the demon list, level advice and yearly goals in one Atlas hub.",
 	"tags": ["interface", "online", "enhancement"],
 	"resources": {

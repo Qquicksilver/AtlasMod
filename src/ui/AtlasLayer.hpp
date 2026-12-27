@@ -46,6 +46,10 @@ namespace atlas {
         void buildBackground();          // reactive black + gradient (only in reactive mode)
         void loadTheme();                // accent + light mode from the saved settings
         void refreshTheme();             // rebuilds sidebar + page after a theme change
+        void buildUpdateButton();        // "Update Atlas" (not in viewer mode)
+        void refreshUpdateButton();      // shows it only while an update is known
+        void onUpdateInfo();             // the update check answered or its setting changed
+        void onUpdate(cocos2d::CCObject*);
         void releaseMusic();
 
         static constexpr int kTabCount = TabCount;
@@ -61,10 +65,14 @@ namespace atlas {
         float m_sideW = 0.f;
         cocos2d::CCSize m_winSize;
         cocos2d::CCNode* m_page = nullptr;
+        CCMenuItemSpriteExtra* m_updateButton = nullptr;
         std::array<cocos2d::CCNode*, kTabCount> m_pills = {};
         std::array<cocos2d::CCLabelBMFont*, kTabCount> m_navLabels = {};
     };
 
     // The round Atlas button used on the main menu and the Creator page.
     ::CCMenuItemSpriteExtra* createAtlasButton(cocos2d::CCObject* target, cocos2d::SEL_MenuHandler selector);
+
+    // Small blue dot at the top right of an Atlas button (main menu / Creator page, when an update is known).
+    void addUpdateDot(::CCMenuItemSpriteExtra* button);
 }

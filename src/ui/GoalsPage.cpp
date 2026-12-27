@@ -91,15 +91,15 @@ namespace atlas {
             return node;
         }
 
-        // Status pill: light (filled) or outlined. Anchored bottom-left.
+        // Status pill: highlighted (accent outline) or plain (grey outline, dim text). Anchored bottom-left.
         CCNode* makePill(std::string const& text, bool light, float s, ccColor3B outlineFill) {
-            auto l = lab(text, true, 10.f, s, light ? th::pal().pillText : th::pal().textDim);
+            auto l = lab(text, true, 10.f, s, light ? th::pal().heading : th::pal().textDim);
             float h = 20.f * s;
             float w = labW(l) + 20.f * s;
             auto node = CCNode::create();
             node->setContentSize({w, h});
             node->setAnchorPoint({0.f, 0.f});
-            if (light) node->addChild(th::rounded({w, h}, th::pal().pillBg), 0);
+            if (light) node->addChild(th::accentOutline({w, h}), 0);
             else node->addChild(th::panel({w, h}, outlineFill, th::pal().borderStrong), 0);
             l->setPosition({w / 2.f, h / 2.f});
             node->addChild(l, 1);

@@ -6,11 +6,14 @@
 #include "PlayersPage.hpp"
 #include "ProfilePage.hpp"
 #include "ReactiveBackground.hpp"
+#include "ScrollKit.hpp"
 #include "SettingsPage.hpp"
 #include "Theme.hpp"
+#include "UpdatePopup.hpp"
 #include "../audio/AtlasMusic.hpp"
 #include "../data/AtlasServer.hpp"
 #include "../data/Settings.hpp"
+#include "../data/Update.hpp"
 
 using namespace geode::prelude;
 namespace th = atlas::theme;
@@ -47,6 +50,20 @@ namespace atlas {
         auto button = CCMenuItemSpriteExtra::create(sprite, target, selector);
         button->setID("atlas-button"_spr);
         return button;
+    }
+
+    void addUpdateDot(CCMenuItemSpriteExtra* button) {
+        if (!button) return;
+        auto image = button->getNormalImage();
+        if (!image) return;
+        auto size = image->getContentSize();
+        auto dot = CCDrawNode::create();
+        CCPoint center = {size.width * 0.84f, size.height * 0.84f};
+        ccColor4F none = ccc4f(0.f, 0.f, 0.f, 0.f);
+        // drawCircle, never drawDot (GD draws dots as squares): dark disc, smaller blue disc on it
+        dot->drawCircle(center, size.width * 0.15f, th::c4f(ccc3(0x0C, 0x0D, 0x10)), 0.f, none, 32);
+        dot->drawCircle(center, size.width * 0.11f, th::c4f(th::kBlueFrom), 0.f, none, 32);
+        image->addChild(dot, 2);
     }
 
     AtlasLayer* AtlasLayer::create(Origin origin, std::optional<profile::ViewedPlayer> viewed) {
@@ -105,6 +122,7 @@ namespace atlas {
 
         // Page area (the sidebar draws on top of it). Profile first.
         this->showTab(TabProfile);
+        this->buildUpdateButton();
 
         return true;
     }
@@ -133,6 +151,58 @@ namespace atlas {
             m_musicHeld = true;
             music::acquire();
         }
+        if (!m_viewed) {
+            // set on every enter: a second Atlas scene on top takes the listener over while it is open
+            WeakRef<AtlasLayer> weak = this;
+            update::setListener([weak] {
+                geode::queueInMainThread([weak] {
+                    if (auto self = weak.lock()) self->onUpdateInfo();
+                });
+            });
+            update::checkIfDue();
+            this->refreshUpdateButton();
+        }
+    }
+
+    // "Update Atlas", bottom right corner of the screen on every tab. Built once (hidden unless an update is known) so
+    // its menu is registered for touches before any popup can be open; later only its visibility changes.
+    void AtlasLayer::buildUpdateButton() {
+        if (m_viewed) return;
+        float u = m_unit;
+        auto menu = ui::FloatingMenu::create();
+        menu->setPosition({0.f, 0.f});
+        menu->setContentSize(m_winSize);
+        menu->setID("update-menu"_spr);
+        this->addChild(menu, 6);
+
+        CCSize size = {170.f * u, 40.f * u};
+        auto button = th::gradientButton(size, "Update Atlas", this, menu_selector(AtlasLayer::onUpdate));
+        // at least 16 GD units from the right edge: the page scrollbar and its grab area are there
+        float right = std::max(20.f * u, 16.f);
+        button->setPosition({m_winSize.width - right - size.width / 2.f, 20.f * u + size.height / 2.f});
+        button->setID("update-button"_spr);
+        menu->addChild(button);
+        m_updateButton = button;
+        this->refreshUpdateButton();
+    }
+
+    void AtlasLayer::refreshUpdateButton() {
+        if (!m_updateButton) return;
+        bool show = update::available();
+        m_updateButton->setVisible(show);
+        m_updateButton->setEnabled(show);
+    }
+
+    void AtlasLayer::onUpdateInfo() {
+        this->refreshUpdateButton();
+        if (m_tab == TabSettings) {
+            if (auto page = typeinfo_cast<SettingsPage*>(m_page)) page->updateInfoChanged();
+        }
+    }
+
+    void AtlasLayer::onUpdate(CCObject*) {
+        if (!update::available()) return;
+        if (auto popup = UpdatePopup::create()) popup->show();
     }
 
     void AtlasLayer::onExit() {
@@ -176,9 +246,11 @@ namespace atlas {
         m_tab = -1;
         m_pills = {};
         m_navLabels = {};
+        m_updateButton = nullptr;
         this->buildBackground();
         this->buildSidebar();
         this->showTab(tab < 0 ? TabProfile : tab, true);
+        this->buildUpdateButton();
     }
 
     void AtlasLayer::buildSidebar() {
@@ -232,12 +304,12 @@ namespace atlas {
         th::fitWidth(name, (kSidebarW - 70.f - 12.f) * u);
         sidebar->addChild(name, 3);
 
-        // Nav items: the selected one gets a light silver pill and dark text (see showTab).
+        // Nav items: the selected one gets an accent outline (see showTab).
         float itemW = 168.f * u, itemH = 40.f * u;
         auto makeItem = [&](NavItem const& item, float y) {
             auto node = CCNode::create();
             node->setContentSize({itemW, itemH});
-            auto pill = th::accentPanel({itemW, itemH}, th::pal().pillBg);
+            auto pill = th::accentOutline({itemW, itemH});
             pill->setVisible(false);
             node->addChild(pill, 0);
             auto text = th::labelPx(item.name, "bigFont.fnt", 21.f, u, th::pal().text);
@@ -295,11 +367,11 @@ namespace atlas {
         if (m_viewed && tag != TabProfile) return;
         m_tab = tag;
 
-        // Selected pill + text colors
+        // Selected outline + text colors
         for (int i = 0; i < kTabCount; i++) {
             bool selected = i == tag;
             if (m_pills[i]) m_pills[i]->setVisible(selected);
-            if (m_navLabels[i]) m_navLabels[i]->setColor(selected ? th::pal().pillText : th::pal().text);
+            if (m_navLabels[i]) m_navLabels[i]->setColor(selected ? th::pal().heading : th::pal().text);
         }
 
         if (m_page) {

@@ -28,7 +28,7 @@ The Advisor and skill chart unlock once you've beaten 5 demons that have a tier 
 4. Click **Install from File**, pick `quicksilver.atlas.geode`, then restart the game. If Geode says **Argon**, **Node IDs** or **ImagePlus** is missing, install it from Geode's mod list and restart again.
 5. Open Atlas with its button on the main menu or the Create page.
 
-To update, download the newer file and install it the same way.
+Atlas shows an "Update Atlas" button when a new version is out. The update is still installed from file: download the newer file and install it the same way.
 
 ## Your data
 

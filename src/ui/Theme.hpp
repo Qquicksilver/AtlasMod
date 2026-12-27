@@ -1,9 +1,11 @@
 #pragma once
 
 #include "Surface.hpp"
+#include "../data/Settings.hpp"
 
 #include <Geode/Geode.hpp>
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <unordered_map>
 
@@ -356,6 +358,44 @@ namespace atlas::theme {
     inline ccColor3B const kBlueTo = ccc3(0x60, 0xA5, 0xFA);
     inline ccColor3B const kRedFrom = ccc3(0xDC, 0x26, 0x26);
     inline ccColor3B const kRedTo = ccc3(0xF8, 0x71, 0x71);
+
+    // ---- selected / highlighted look ---------------------------------------------------------------------------
+    // Selected tabs and options and highlighted pills are an OUTLINE with light text (pal().heading), never a light
+    // fill with dark text. The outline is the accent colour; with the default accent it is white (dark mode) or the
+    // dark heading colour (light mode).
+    inline ccColor3B selectColor() {
+        if (!sameColor(rawAccent(), hex(atlas::settings::kDefaultAccent))) return accent();
+        return isLight() ? pal().heading : kWhite;
+    }
+
+    // The outline: a rounded rectangle drawn with opaque line segments (round caps join them), 2 design units wide,
+    // nothing in the middle. No clipping. A node of exactly `size`, anchored bottom-left.
+    inline CCNode* accentOutline(CCSize size) {
+        float half = std::max(0.5f, detail::state().unit); // half of the line width
+        float w = size.width, h = size.height;
+        float r = std::max(0.f, std::min(8.f * detail::state().unit, std::min(w, h) / 2.f - half));
+        auto color = c4f(selectColor());
+        auto draw = CCDrawNode::create();
+        draw->setContentSize(size);
+        draw->setAnchorPoint({0.f, 0.f});
+
+        // corner centres, counter-clockwise from the top right; each arc covers 90 degrees
+        CCPoint const centres[4] = {
+            CCPoint{w - half - r, h - half - r}, CCPoint{half + r, h - half - r},
+            CCPoint{half + r, half + r}, CCPoint{w - half - r, half + r},
+        };
+        constexpr int kSteps = 6;
+        constexpr float kQuarter = 1.57079633f;
+        auto at = [&](int corner, int step) {
+            float a = kQuarter * (static_cast<float>(corner) + static_cast<float>(step) / static_cast<float>(kSteps));
+            return CCPoint{centres[corner].x + std::cos(a) * r, centres[corner].y + std::sin(a) * r};
+        };
+        for (int c = 0; c < 4; c++) {
+            for (int i = 0; i < kSteps; i++) draw->drawSegment(at(c, i), at(c, i + 1), half, color);
+            draw->drawSegment(at(c, kSteps), at((c + 1) % 4, 0), half, color);
+        }
+        return draw;
+    }
 
     // Horizontal two-colour fill clipped to a rounded rect. Same recipe as ScrollLayer's own clip
     // (CCClippingNode + NineSlice stencil + alpha threshold, geode610 loader/src/ui/nodes/ScrollLayer.cpp:85-87,189-191).
