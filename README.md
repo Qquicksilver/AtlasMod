@@ -24,11 +24,11 @@ The Advisor and skill chart unlock once you've beaten 5 demons that have a tier 
 
 1. Install [Geode](https://geode-sdk.org/install) if you don't have it.
 2. Download `quicksilver.atlas.geode` from the [latest release](../../releases/latest).
-3. Close Geometry Dash and put the file in `Geometry Dash/geode/mods`.
-4. Start the game. If Geode says **Argon** or **Node IDs** is missing, install it from Geode's mod list and restart.
+3. Start Geometry Dash, open Geode from the main menu and go to Geode's settings.
+4. Click **Install from File**, pick `quicksilver.atlas.geode`, then restart the game. If Geode says **Argon** or **Node IDs** is missing, install it from Geode's mod list and restart again.
 5. Open Atlas with its button on the main menu or the Create page.
 
-To update, replace the file with the newer one.
+To update, download the newer file and install it the same way.
 
 ## Your data
 
