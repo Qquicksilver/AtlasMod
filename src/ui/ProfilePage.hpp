@@ -7,6 +7,7 @@
 #include <Geode/Geode.hpp>
 #include <functional>
 #include <optional>
+#include <vector>
 
 namespace atlas {
     // The Profile tab: black background (with ash if the player is on Pointercrate)
@@ -41,6 +42,12 @@ namespace atlas {
         void addChips();
         void addSkillchart();
         void refreshSkillchart(); // rebuilds only the skillchart section
+
+        // Viewer: a server profile without skill values gets its web from the player's hardest levels. Missing GDDL
+        // tiers / tags are looked up once per page, one request at a time.
+        enum class FillState { Idle, Loading, Done };
+        void startSkillFill();
+        void fillStep();
         void addTopThree();
         void addAbout();
 
@@ -67,5 +74,7 @@ namespace atlas {
         std::optional<profile::ViewedPlayer> m_viewed;
         SrvState m_srvState = SrvState::None;  // None = not viewing / no account id
         server::Profile m_srv;                 // valid when m_srvState == Found
+        FillState m_fillState = FillState::Idle;
+        std::vector<int> m_fillQueue;          // level ids still to look up (at most 3)
     };
 }

@@ -15,7 +15,7 @@ namespace atlas {
         static constexpr int kAxes = 8;
 
         // radius        outer ring radius in GD units
-        // values        0..1 per axis (clamped); axis 0 is at the top, clockwise
+        // values        per axis, any unit: drawn relative to the largest (SkillScale.hpp); axis 0 is at the top, clockwise
         // tiers         shown after the name ("Name - T19"); 0 = no suffix
         // strongMask / weakMask  bit i set = axis i is strong / weak
         // showLabels    axis names outside the ring
@@ -29,7 +29,7 @@ namespace atlas {
                                 bool showData = true, bool showTiers = true, float labelPx = 12.f,
                                 float maxLabelWidth = 0.f);
 
-        // Same thing from the computed web (axis value / kTierMax, rounded tiers, strong / weak masks).
+        // Same thing from the computed web (axis tiers, strong / weak masks).
         // Shows data only when the web is unlocked and has at least one non-zero axis.
         static SkillWeb* createFromWeb(skills::Web const& web, float radius, bool showLabels, float labelScale,
                                        bool showTiers = true, float labelPx = 12.f, float maxLabelWidth = 0.f);

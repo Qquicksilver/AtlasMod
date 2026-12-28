@@ -2,6 +2,7 @@
 #include "EditAboutPopup.hpp"
 #include "RankBackdrop.hpp"
 #include "SkillWeb.hpp"
+#include "../data/GDDL.hpp"
 #include "ScrollKit.hpp"
 #include "Theme.hpp"
 #include "../data/Settings.hpp"
@@ -414,6 +415,51 @@ namespace atlas {
         layer->setPositionY(keepY);
     }
 
+    void ProfilePage::startSkillFill() {
+        auto tiers = gddl::cachedTiers();
+        auto const& tags = gddl::cachedTags();
+        m_fillQueue.clear();
+        for (size_t i = 0; i < m_srv.hardest.size() && i < 3; i++) {
+            int id = m_srv.hardest[i];
+            if (id <= 0) continue;
+            auto it = tiers.find(id);
+            if (it == tiers.end() || (it->second > 0 && !tags.contains(id))) m_fillQueue.push_back(id);
+        }
+        if (m_fillQueue.empty()) { // everything is cached
+            m_fillState = FillState::Done;
+            return;
+        }
+        m_fillState = FillState::Loading;
+        this->fillStep();
+    }
+
+    // Sends the next request for the first queued level. Callbacks always arrive later (never from inside this call).
+    // A failed level is dropped.
+    void ProfilePage::fillStep() {
+        while (!m_fillQueue.empty()) {
+            int id = m_fillQueue.front();
+            auto tiers = gddl::cachedTiers();
+            auto it = tiers.find(id);
+            bool needTier = it == tiers.end();
+            if (!needTier && (it->second <= 0 || gddl::cachedTags().contains(id))) {
+                m_fillQueue.erase(m_fillQueue.begin());
+                continue;
+            }
+            WeakRef<ProfilePage> weak = this;
+            auto next = [weak](bool ok) {
+                auto self = weak.lock();
+                if (!self || self->m_fillQueue.empty()) return;
+                if (!ok) self->m_fillQueue.erase(self->m_fillQueue.begin());
+                self->fillStep();
+            };
+            if (needTier) gddl::fetchTier(id, next);
+            else gddl::fetchTags(id, next);
+            return;
+        }
+        m_fillState = FillState::Done;
+        if (this->viewingAtlasProfile()) this->refreshSkillchart();
+    }
+
     void ProfilePage::addSkillchart() {
         auto layer = m_scroll->m_contentLayer;
         auto section = CCNode::create();
@@ -441,28 +487,51 @@ namespace atlas {
 
         if (this->viewingAtlasProfile()) {
             // Another player's skills from the Atlas server: 8 ints 0..100 (order of skills::kAxes), no tiers.
-            std::array<float, SkillWeb::kAxes> values = {};
-            std::array<int, SkillWeb::kAxes> tiers = {};
-            std::vector<int> order;
+            skills::rule::Scores scores{};
             bool any = false;
             for (int i = 0; i < SkillWeb::kAxes; i++) {
-                values[i] = std::clamp(m_srv.skills[i], 0, 100) / 100.f;
-                any = any || m_srv.skills[i] > 0;
-                order.push_back(i);
+                scores[i].hardest = std::clamp(m_srv.skills[i], 0, 100);
+                any = any || scores[i].hardest > 0;
             }
-            std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return m_srv.skills[a] > m_srv.skills[b]; });
+            bool filled = false; // built here from their hardest levels
+            if (!any && !m_srv.hardest.empty()) {
+                if (m_fillState == FillState::Idle) this->startSkillFill();
+                if (m_fillState == FillState::Done) {
+                    auto known = gddl::cachedTiers();
+                    auto const& tags = gddl::cachedTags();
+                    auto const axes = skills::axisTags();
+                    for (size_t i = 0; i < m_srv.hardest.size() && i < 3; i++) {
+                        int id = m_srv.hardest[i];
+                        auto tier = known.find(id);
+                        auto list = tags.find(id);
+                        if (tier != known.end() && list != tags.end()) {
+                            skills::rule::addLevel(scores, axes, tier->second, list->second);
+                        }
+                    }
+                    for (auto const& score : scores) any = any || score.hardest > 0;
+                    filled = any;
+                }
+            }
+
+            std::array<float, SkillWeb::kAxes> values = {};
+            std::array<int, SkillWeb::kAxes> tiers = {};
+            for (int i = 0; i < SkillWeb::kAxes; i++) values[i] = static_cast<float>(scores[i].hardest);
             uint8_t strong = 0, weak = 0;
             if (any) {
+                auto order = skills::rule::strongestFirst(scores);
                 for (int k = 0; k < 3; k++) {
-                    strong |= static_cast<uint8_t>(1u << order[k]);
-                    weak |= static_cast<uint8_t>(1u << order[SkillWeb::kAxes - 1 - k]);
+                    int high = order[k], low = order[SkillWeb::kAxes - 1 - k];
+                    if (scores[high].hardest > 0) strong |= static_cast<uint8_t>(1u << high);
+                    // a web from three levels says nothing about the skills they do not have
+                    if (!filled || scores[low].hardest > 0) weak |= static_cast<uint8_t>(1u << low);
                 }
             }
             auto skillWeb = SkillWeb::create(radius, values, tiers, strong, weak, true, m_u, any, false, 10.f, 66.f * m_u);
             skillWeb->setPosition({pw / 2.f, L(138.f)});
             panel->addChild(skillWeb, 2);
             if (!any) {
-                auto note = th::labelPx("No skill data yet", "chatFont.fnt", 15.f, m_u, th::pal().text);
+                auto note = th::labelPx(m_fillState == FillState::Loading ? "Reading their hardest..." : "No skill data yet",
+                                        "chatFont.fnt", 15.f, m_u, th::pal().text);
                 th::fitWidth(note, pw - 24.f * m_u);
                 note->setPosition({pw / 2.f, L(252.f)});
                 panel->addChild(note, 3);
@@ -477,9 +546,12 @@ namespace atlas {
         skillWeb->setPosition({pw / 2.f, L(138.f)});
         panel->addChild(skillWeb, 2);
 
-        if (!web.unlocked) {
-            std::string msg = skills::scanning() ? std::string("Reading your demons...")
-                : web.readFailed ? std::string(skills::kReadFailedText) : skills::unlockText(web.ratedDemons);
+        bool hasData = false;
+        for (auto const& axis : web.axes) hasData = hasData || axis.value > 0.f;
+        if (!web.unlocked || !hasData) {
+            std::string msg = skills::scanning() ? "Reading your demons..."
+                : web.readFailed ? skills::kReadFailedText
+                : web.unlocked ? "No skill tags on your demons yet" : skills::kLockedText;
             auto note = th::labelPx(msg, "chatFont.fnt", 15.f, m_u, th::pal().text);
             th::fitWidth(note, pw - 24.f * m_u);
             note->setPosition({pw / 2.f, L(252.f)});

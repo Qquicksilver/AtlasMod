@@ -205,7 +205,8 @@ namespace atlas {
 
         std::string sub;
         if (m_web.ratedDemons > 0) {
-            sub = fmt::format("Built from your {} GDDL-rated demons{}your hardest: Tier {}", m_web.ratedDemons, kSep, m_web.hardestTier);
+            sub = fmt::format("Built from your {} GDDL-rated demon{}{}your hardest: Tier {}", m_web.ratedDemons,
+                              m_web.ratedDemons == 1 ? "" : "s", kSep, m_web.hardestTier);
         } else {
             sub = skills::scanning() ? "Reading your demons..."
                 : m_web.readFailed ? skills::kReadFailedText : "No GDDL-rated demons yet";
@@ -214,11 +215,6 @@ namespace atlas {
         subLabel->setAnchorPoint({0.f, 0.5f});
         subLabel->setPosition({X(kPad), Y(kPad + 43.f)});
         layer->addChild(subLabel, 5);
-
-        auto hint = lab("Higher-tier demons count more", false, 12.f, s, th::pal().textMuted);
-        hint->setAnchorPoint({1.f, 0.5f});
-        hint->setPosition({X(kDesignW - kPad), Y(kPad + 43.f)});
-        layer->addChild(hint, 5);
     }
 
     // ---- skill web ------------------------------------------------------------------------------
@@ -242,10 +238,13 @@ namespace atlas {
         web->setPosition(center);
         panel->addChild(web, 2);
 
-        // locked / loading state
-        if (!m_web.unlocked) {
-            std::string msg = skills::scanning() ? std::string("Reading your demons...")
-                : m_web.readFailed ? std::string(skills::kReadFailedText) : skills::unlockText(m_web.ratedDemons);
+        // locked / loading state, or rated demons without any of these eight tags
+        bool hasData = false;
+        for (auto const& axis : m_web.axes) hasData = hasData || axis.value > 0.f;
+        if (!m_web.unlocked || !hasData) {
+            std::string msg = skills::scanning() ? "Reading your demons..."
+                : m_web.readFailed ? skills::kReadFailedText
+                : m_web.unlocked ? "No skill tags on your demons yet" : skills::kLockedText;
             auto note = lab(msg, false, 13.f, s, th::pal().text);
             th::fitWidth(note, radius * 1.5f);
             float nw = labW(note) + 24.f * s, nh = 30.f * s;
@@ -259,7 +258,7 @@ namespace atlas {
         // legend
         auto strongL = lab("Strong skill", false, 11.f, s, th::pal().textMuted);
         auto weakL = lab("Weak skill", false, 11.f, s, th::pal().textMuted);
-        auto noteL = lab("Axis value = hardest tiers beaten with that skill", false, 11.f, s, th::pal().textMuted);
+        auto noteL = lab("Tier = hardest demon with that skill in its top 3", false, 11.f, s, th::pal().textMuted);
         float r = 4.f * s, sp = 6.f * s, gap = 16.f * s;
         float total = (2 * r + sp + labW(strongL)) + gap + (2 * r + sp + labW(weakL)) + gap + labW(noteL);
         float x = (pw - total) / 2.f, ly = L(466.f);
@@ -439,7 +438,7 @@ namespace atlas {
 
         if (!m_web.unlocked) {
             addMessage(skills::scanning() ? std::string("Loading...")
-                : m_web.readFailed ? std::string(skills::kReadFailedText) : skills::unlockText(m_web.ratedDemons));
+                : m_web.readFailed ? std::string(skills::kReadFailedText) : std::string(skills::kLockedText));
         } else if (state.status != 2) {
             for (int i = 0; i < 3; i++) addCard(i, nullptr);
         } else if (state.recs.empty()) {
@@ -465,6 +464,8 @@ namespace atlas {
         panel->addChild(title, 4);
 
         float innerW = width - 2.f * kPanelPad;
+        int topTier = 0; // the bars are relative to the player's strongest skill
+        for (auto const& a : m_web.axes) topTier = std::max(topTier, a.hardest);
         for (int i = 0; i < 3; i++) {
             float rowTop = 56.f + i * 52.f;
             bool have = m_web.unlocked;
@@ -487,7 +488,7 @@ namespace atlas {
             th::fitWidth(rightLabel, innerW * s - labW(nameLabel) - 8.f * s);
             panel->addChild(rightLabel, 4);
 
-            float frac = have ? axis->hardest / skills::kTierMax : 0.f;
+            float frac = have && topTier > 0 ? static_cast<float>(axis->hardest) / static_cast<float>(topTier) : 0.f;
             addBar(panel, kPanelPad * s, L(rowTop + 24.f + 10.f), innerW * s, 10.f * s, frac,
                    best ? th::pal().webLine : th::pal().webWeak);
         }

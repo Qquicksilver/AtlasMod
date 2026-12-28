@@ -1,5 +1,11 @@
 # Atlas Changelog
 
+## v1.0.5
+- New skill web: each skill shows the hardest demon you've beaten that has it in its top 3 GDDL skills, scaled so your shape is always easy to see.
+- The web now works from your first rated demon instead of five.
+- Webs go up to Tier 40.
+- Other players' empty webs are filled in from their top 3 hardest.
+
 ## v1.0.4
 - Fixed new players publishing an unfinished skill chart. It now updates by itself once Atlas has read all your demons.
 - Smaller dots on the profile skill chart, so the shape is easier to see.

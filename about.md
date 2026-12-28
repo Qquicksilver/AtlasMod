@@ -7,7 +7,7 @@ A silver-and-black hub for your Geometry Dash demon progress. Open it with the A
 - **Profile** - your icon, name, stars leaderboard rank, a skill chart, your top 3 hardest demons and an About Me. Pointercrate top 100 players get a rank-coloured background.
 - **List** - the Pointercrate demon list (Main, Extended, Legacy) with the ones you have beaten, plus a **Player List** of the Pointercrate top 100 players.
 - **Players** - search any Geometry Dash player by name and open their GD profile or their Atlas page. Your last 10 are kept under Recent.
-- **Advisor** - a skill web built from your beaten demons, level suggestions for your strong and weak skills, and your best and weakest skillsets. Needs 5 beaten demons that have a GDDL tier.
+- **Advisor** - a skill web built from your beaten demons, level suggestions for your strong and weak skills, and your best and weakest skillsets. Each skill shows the hardest demon you have beaten that has it in its top 3 GDDL skills. Needs one beaten demon that has a GDDL tier.
 - **Goals** - pick a target level and set one goal per year, checked automatically from your save.
 - **Settings** - accent colour, light mode, background music and visuals, and your online account.
 

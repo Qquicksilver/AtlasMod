@@ -18,7 +18,7 @@ Windows only. Needs Geometry Dash 2.2091 and [Geode](https://geode-sdk.org).
 - **Possible Hardest tag:** marks demons that would become your new hardest, in Atlas and in GD's own level lists.
 - **Your style:** accent colours, light mode, custom music and a background that reacts to it.
 
-The Advisor and skill chart unlock once you've beaten 5 demons that have a tier on GDDL.
+The Advisor and skill chart unlock once you've beaten a demon that has a tier on GDDL. Each skill shows the hardest demon you've beaten that has it in its top 3 GDDL skills.
 
 ## Install
 

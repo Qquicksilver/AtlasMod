@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SkillRule.hpp"
+
 #include <array>
 #include <functional>
 #include <string>
@@ -13,8 +15,8 @@
 namespace atlas::skills {
     constexpr int kAxisCount = 8;
     constexpr int kTabCount = 5;
-    constexpr int kUnlockDemons = 5;     // GDDL-rated demons needed for the web
-    constexpr float kTierMax = 24.f;     // tier that fills an axis / bar completely
+    constexpr int kUnlockDemons = 1;     // GDDL-rated demons needed for the web
+    constexpr float kTierMax = 40.f;     // scale of the published skill values (0..100); drawing is relative
 
     struct AxisDef {
         char const* name;
@@ -36,7 +38,7 @@ namespace atlas::skills {
     char const* tagName(int tagID);
 
     struct Axis {
-        float value = 0.f;   // weighted average of the top 3 tiers (weights 3,2,1); 0 = nothing
+        float value = 0.f;   // hardest counted tier (same as `hardest`); 0 = nothing
         int levels = 0;      // counted levels
         int hardest = 0;     // hardest counted tier
         bool strong = false;
@@ -54,11 +56,12 @@ namespace atlas::skills {
         std::array<int, 3> weak = {5, 6, 7}; // axis indexes, weakest first (valid when unlocked)
     };
 
-    // Shown instead of "beat 5 demons" when readFailed.
+    // Shown instead of kLockedText when readFailed.
     inline constexpr char const* kReadFailedText = "Couldn't read tiers from GDDL - try again later";
+    inline constexpr char const* kLockedText = "Beat a GDDL-rated demon to unlock";
 
-    // Locked text with progress: how many of the kUnlockDemons GDDL-rated demons are beaten.
-    std::string unlockText(int ratedDemons);
+    // GDDL tag id per axis, in axis order (for rule::addLevel).
+    std::array<int, kAxisCount> axisTags();
 
     Web compute();
 

@@ -1,5 +1,6 @@
 #include "SkillWeb.hpp"
 #include "../data/Skills.hpp"
+#include "SkillScale.hpp"
 #include "Theme.hpp"
 
 #include <algorithm>
@@ -11,7 +12,6 @@ namespace th = atlas::theme;
 namespace atlas {
     namespace {
         constexpr float kPi = 3.14159265f;
-        constexpr float kMinValue = 0.03f; // a 0 value still gets a tiny spike so the shape never collapses
 
         // The ONE angle function (rings, spokes, vertices, labels): axis 0 at the top, clockwise.
         float angleOf(int i) {
@@ -40,7 +40,7 @@ namespace atlas {
         bool hasData = false;
         for (int i = 0; i < kAxes; i++) {
             auto const& axis = web.axes[i];
-            values[i] = axis.value / skills::kTierMax;
+            values[i] = axis.value;
             tiers[i] = static_cast<int>(std::lround(axis.value));
             if (axis.strong) strong |= static_cast<uint8_t>(1u << i);
             if (axis.weak) weak |= static_cast<uint8_t>(1u << i);
@@ -83,10 +83,9 @@ namespace atlas {
         // ---- data: ONE vertex array shared by fill, outline and dots ----
         if (showData) {
             CCPoint v[kAxes];
+            auto const length = skillscale::lengths(values);
             for (int i = 0; i < kAxes; i++) {
-                float f = std::clamp(values[i], 0.f, 1.f);
-                if (f <= 0.f) f = kMinValue;
-                v[i] = at(i, f);
+                v[i] = at(i, length[i]);
             }
 
             // fill (z1): triangles (centre, v[i], v[i+1]), premultiplied 16% wash, no border
@@ -96,6 +95,26 @@ namespace atlas {
             for (int i = 0; i < kAxes; i++) {
                 CCPoint tri[3] = {{0.f, 0.f}, v[i], v[(i + 1) % kAxes]};
                 fill->drawPolygon(tri, 3, wash, 0.f, none);
+            }
+            // drawPolygon always adds a soft edge, which shoots far past the tip of a very sharp spike. Its buffer is
+            // big enough for the 8 plain triangles, so write those over it: the fill then ends exactly on the vertices.
+            constexpr int kFillVerts = kAxes * 3;
+            if (fill->m_pBuffer && fill->m_nBufferCount >= kFillVerts) {
+                auto byte = [](float c) { return static_cast<GLubyte>(std::clamp(c, 0.f, 1.f) * 255.f); };
+                ccColor4B color = {byte(wash.r), byte(wash.g), byte(wash.b), byte(wash.a)};
+                for (int i = 0; i < kAxes; i++) {
+                    CCPoint tri[3] = {{0.f, 0.f}, v[i], v[(i + 1) % kAxes]};
+                    for (int k = 0; k < 3; k++) {
+                        auto& out = fill->m_pBuffer[i * 3 + k];
+                        out.vertices.x = tri[k].x;
+                        out.vertices.y = tri[k].y;
+                        out.colors = color;
+                        out.texCoords.u = 0.f;
+                        out.texCoords.v = 0.f;
+                    }
+                }
+                fill->m_nBufferCount = kFillVerts;
+                fill->m_bDirty = true;
             }
 
             // outline (z2): opaque (palette webLine), ~1 design unit, joining the vertices in order

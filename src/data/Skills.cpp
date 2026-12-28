@@ -8,7 +8,6 @@
 #include <Geode/Geode.hpp>
 #include <algorithm>
 #include <memory>
-#include <numeric>
 #include <unordered_set>
 
 using namespace geode::prelude;
@@ -17,8 +16,6 @@ namespace atlas::skills {
     namespace {
         constexpr int kMaxNewLookups = 60;          // new levels per session
         constexpr int64_t kSearchCacheSeconds = 24 * 60 * 60;
-        constexpr float kShareThreshold = 0.20f;    // a tag counts when it has >= 20% of the level's votes ...
-        constexpr size_t kTopTagsAlwaysCount = 2;   // ... or is one of the level's top 2 tags
 
         // GDDL tag names, index = tag id (same table as the GDDL Integration mod's Skillsets::skillsetNames).
         constexpr char const* kTagNames[] = {
@@ -62,10 +59,10 @@ namespace atlas::skills {
         return kTagNames[tagID];
     }
 
-    std::string unlockText(int ratedDemons) {
-        if (ratedDemons <= 0) return fmt::format("Beat {} GDDL-rated demons to unlock", kUnlockDemons);
-        return fmt::format("{} of {} GDDL-rated demons beaten - {} more to unlock", ratedDemons, kUnlockDemons,
-                           std::max(0, kUnlockDemons - ratedDemons));
+    std::array<int, kAxisCount> axisTags() {
+        std::array<int, kAxisCount> out{};
+        for (int a = 0; a < kAxisCount; a++) out[a] = kAxes[a].tagID;
+        return out;
     }
 
     // ---- skill web ------------------------------------------------------------------
@@ -75,7 +72,8 @@ namespace atlas::skills {
         auto tiers = gddl::cachedTiers();
         auto const& tags = gddl::cachedTags();
 
-        std::array<std::vector<int>, kAxisCount> axisTiers;
+        rule::Scores scores{};
+        auto const axes = axisTags();
         int hardestRank = -1;
         bool haveRatedHardest = false;
         int unread = 0;          // completed demons GDDL has not answered for
@@ -105,61 +103,28 @@ namespace atlas::skills {
             }
             if (tier <= 0) continue;
 
-            auto tit = tags.find(d.levelID);
-            if (tit == tags.end() || tit->second.empty()) continue;
-            auto const& list = tit->second; // sorted by votes, most first
-            int total = 0;
-            for (auto const& [tag, count] : list) total += std::max(0, count);
-            if (total <= 0) continue;
-
-            for (int a = 0; a < kAxisCount; a++) {
-                int tagID = kAxes[a].tagID;
-                for (size_t i = 0; i < list.size(); i++) {
-                    if (list[i].first != tagID) continue;
-                    float share = static_cast<float>(list[i].second) / static_cast<float>(total);
-                    if (list[i].second > 0 && (share >= kShareThreshold || i < kTopTagsAlwaysCount)) {
-                        axisTiers[a].push_back(tier);
-                    }
-                    break;
-                }
-            }
+            if (auto tit = tags.find(d.levelID); tit != tags.end()) rule::addLevel(scores, axes, tier, tit->second);
         }
 
         for (int a = 0; a < kAxisCount; a++) {
-            auto& v = axisTiers[a];
-            if (v.empty()) continue;
-            std::sort(v.begin(), v.end(), std::greater<int>());
-            static constexpr float weights[3] = {3.f, 2.f, 1.f};
-            float sum = 0.f, wsum = 0.f;
-            for (size_t i = 0; i < v.size() && i < 3; i++) {
-                sum += weights[i] * static_cast<float>(v[i]);
-                wsum += weights[i];
-            }
-            web.axes[a].value = sum / wsum;
-            web.axes[a].levels = static_cast<int>(v.size());
-            web.axes[a].hardest = v.front();
+            web.axes[a].value = static_cast<float>(scores[a].hardest);
+            web.axes[a].levels = scores[a].levels;
+            web.axes[a].hardest = scores[a].hardest;
         }
 
         web.unlocked = web.ratedDemons >= kUnlockDemons;
         // Locked although the unread demons could still unlock it, and reading them failed.
         web.readFailed = !web.unlocked && lookupFailed && web.ratedDemons + unread >= kUnlockDemons;
         if (web.unlocked) {
-            std::array<int, kAxisCount> order;
-            std::iota(order.begin(), order.end(), 0);
-            std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-                return web.axes[a].value > web.axes[b].value;
-            });
-            for (int i = 0; i < 3; i++) web.best[i] = order[i];
-            std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-                return web.axes[a].value < web.axes[b].value;
-            });
-            for (int i = 0; i < 3; i++) web.weak[i] = order[i];
-
+            auto order = rule::strongestFirst(scores);
+            // the weakest are read from the other end, so no skill is ever in both lists
+            for (int i = 0; i < 3; i++) {
+                web.best[i] = order[i];
+                web.weak[i] = order[kAxisCount - 1 - i];
+            }
             // Markers only mean something once at least one axis has data.
-            bool any = false;
-            for (auto const& axis : web.axes) any = any || axis.value > 0.f;
-            if (any) {
-                for (int i : web.best) web.axes[i].strong = true;
+            if (scores[order[0]].hardest > 0) {
+                for (int i : web.best) web.axes[i].strong = web.axes[i].value > 0.f;
                 for (int i : web.weak) web.axes[i].weak = true;
             }
         }
