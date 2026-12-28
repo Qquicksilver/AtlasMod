@@ -1,5 +1,9 @@
 # Atlas Changelog
 
+## v1.0.4
+- Fixed new players publishing an unfinished skill chart. It now updates by itself once Atlas has read all your demons.
+- Smaller dots on the profile skill chart, so the shape is easier to see.
+
 ## v1.0.3
 - Atlas now shows an "Update Atlas" button when a new version is out. You can turn the check off in Settings.
 - Selected tabs, options and highlight pills are now an outline in your accent colour with light text.

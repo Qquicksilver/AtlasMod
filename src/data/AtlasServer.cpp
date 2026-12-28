@@ -782,7 +782,9 @@ namespace atlas::server {
     }
 
     void autoPublish() {
-        if (!settings::autoPublish() || !loggedIn() || g_busy) return;
+        if (!settings::autoPublish() || !loggedIn()) return;
+        if (settings::publishConsent() != settings::Consent::Yes) return;
+        if (g_busy) return queueAutoRetry(kMinPublishGapSeconds); // a publish is running: compare again afterwards
         if (cache::now() < g_failUntil) return;
         auto vis = settings::visibility();
         if (vis != settings::Visibility::Private) { // cheap pre-check; private compares after the friends list is known

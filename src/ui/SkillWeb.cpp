@@ -102,15 +102,17 @@ namespace atlas {
             auto line = CCDrawNode::create();
             this->addChild(line, 2);
             auto lineColor = th::c4f(th::pal().webLine);
-            float lineW = std::max(0.5f, 1.f * labelScale);
+            float lineW = std::min(std::max(0.5f, 1.f * labelScale), std::max(0.3f, radius * 0.0125f));
             for (int i = 0; i < kAxes; i++) line->drawSegment(v[i], v[(i + 1) % kAxes], lineW, lineColor);
 
             // dots (z3): drawCircle (drawDot renders squares in GD), centred exactly on the vertices
             auto dots = CCDrawNode::create();
             this->addChild(dots, 3);
+            // sized for the big Advisor web, but never more than 2.5% of the radius (the small Profile web)
+            float dotR = std::min(std::max(1.f, 4.f * labelScale), std::max(0.5f, radius * 0.025f));
             for (int i = 0; i < kAxes; i++) {
                 auto c = th::c4f((strongMask >> i) & 1 ? th::pal().webStrong : (weakMask >> i) & 1 ? th::pal().webWeak : th::pal().webDot);
-                dots->drawCircle(v[i], std::max(1.f, 4.f * labelScale), c, 0.f, none, 16);
+                dots->drawCircle(v[i], dotR, c, 0.f, none, 16);
             }
         }
 

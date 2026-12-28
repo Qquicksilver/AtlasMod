@@ -1,4 +1,5 @@
 #include "Skills.hpp"
+#include "AtlasServer.hpp"
 #include "Cache.hpp"
 #include "GDDL.hpp"
 #include "HardestCheck.hpp"
@@ -177,6 +178,9 @@ namespace atlas::skills {
         void finishScan() {
             running() = false;
             notify();
+            // The skill chart is complete now. A profile published during the scan (first launch) only had a part of it.
+            // Does nothing without consent / auto-publish / a login, or when nothing changed.
+            server::autoPublish();
         }
 
         bool needsTags(int id, std::unordered_map<int, int> const& tiers) {
