@@ -1,5 +1,10 @@
 # Atlas Changelog
 
+## v1.1.0
+- New Completions tab: see and search every demon you've beaten, and turn off the ones that shouldn't count, like hacked completions.
+- New setting "Swap all BGs with reactive": the reactive background in GD's menus too.
+- New font.
+
 ## v1.0.5
 - New skill web: each skill shows the hardest demon you've beaten that has it in its top 3 GDDL skills, scaled so your shape is always easy to see.
 - The web now works from your first rated demon instead of five.

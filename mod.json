@@ -5,7 +5,7 @@
 	},
 	"id": "quicksilver.atlas",
 	"name": "Atlas",
-	"version": "v1.0.5",
+	"version": "v1.1.0",
 	"developer": "Quicksilver",
 	"links": {
 		"homepage": "https://github.com/Qquicksilver/AtlasMod",
@@ -20,6 +20,21 @@
 	"resources": {
 		"sprites": [
 			"resources/*.png"
+		],
+		"fonts": {
+			"atlasBold": {
+				"path": "resources/fonts/Montserrat-Bold.ttf",
+				"size": 64,
+				"charset": "32-126"
+			},
+			"atlasText": {
+				"path": "resources/fonts/Montserrat-Medium.ttf",
+				"size": 48,
+				"charset": "32-126"
+			}
+		},
+		"files": [
+			"resources/fonts/OFL.txt"
 		]
 	},
 	"dependencies": {

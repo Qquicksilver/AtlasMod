@@ -15,8 +15,9 @@ Windows only. Needs Geometry Dash 2.2091 and [Geode](https://geode-sdk.org).
 - **List:** the Pointercrate demon list with your completions marked, plus the top 100 players.
 - **Players:** look up any GD player and open their GD or Atlas profile.
 - **Goals:** pick a target level and set a goal for the year.
+- **Completions:** all your beaten demons in one list, with search. Turn off the ones that shouldn't count, like hacked completions. Your GD save is not changed.
 - **Possible Hardest tag:** marks demons that would become your new hardest, in Atlas and in GD's own level lists.
-- **Your style:** accent colours, light mode, custom music and a background that reacts to it.
+- **Your style:** accent colours, light mode, custom music and a background that reacts to it, in GD's menus too if you like.
 
 The Advisor and skill chart unlock once you've beaten a demon that has a tier on GDDL. Each skill shows the hardest demon you've beaten that has it in its top 3 GDDL skills.
 
@@ -36,6 +37,8 @@ Nothing from your profile is uploaded until you agree. Atlas asks the first time
 
 If you say yes, it uploads your GD name and account ID, About Me, skill chart values, top 3 hardest levels and visibility setting. **Private** also uploads your GD friends' account IDs, so only they can see your full profile.
 
+Demons you turn off in Completions are not counted. Which ones you turned off stays on your PC.
+
 In **Settings > Account** you can switch between Public, Private and Closed, turn off automatic publishing, or delete your online profile.
 
 Your account is verified through Argon. Your GD password is never sent to the Atlas server. The full list of services Atlas contacts is in [about.md](about.md).
@@ -48,5 +51,6 @@ Your account is verified through Argon. Your GD password is never sent to the At
 - [Argon](https://github.com/GlobedGD/argon) by the Globed team, account verification
 - [ImagePlus](https://github.com/prevter/imageplus) by prevter, reads the level thumbnail format
 - Level Thumbnails, level images
+- [Montserrat](https://github.com/JulietaUla/Montserrat), the font (SIL Open Font License, see [resources/fonts/OFL.txt](resources/fonts/OFL.txt))
 
 Atlas is a fan project. It isn't affiliated with RobTop Games or any of the services above.
