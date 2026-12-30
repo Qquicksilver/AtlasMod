@@ -22,13 +22,13 @@ namespace atlas {
         if (!Popup::init(360.f, 240.f, "square02b_001.png")) return false;
         m_bgSprite->setColor(th::pal().panel); // Atlas surface instead of GD's brown box
 
-        auto title = th::label("Update available", "bigFont.fnt", 0.6f, th::pal().textStrong);
+        auto title = th::labelGD("Update available", true, 0.6f, th::pal().textStrong);
         th::fitWidth(title, 320.f);
         m_mainLayer->addChildAtPosition(title, Anchor::Top, {0.f, -28.f});
 
-        auto versions = th::label(
+        auto versions = th::labelGD(
             fmt::format("You have {}. The newest version is {}.", update::currentText(), update::latestText()),
-            "chatFont.fnt", 0.7f, th::pal().text
+            false, 0.7f, th::pal().text
         );
         th::fitWidth(versions, 320.f);
         m_mainLayer->addChildAtPosition(versions, Anchor::Top, {0.f, -54.f});
@@ -40,12 +40,12 @@ namespace atlas {
             back->setAnchorPoint({0.5f, 0.5f});
             m_mainLayer->addChildAtPosition(back, Anchor::Center, {0.f, -10.f});
 
-            auto body = CCLabelBMFont::create(notes.c_str(), "chatFont.fnt");
+            auto body = CCLabelBMFont::create(notes.c_str(), th::fontText());
             body->setAlignment(kCCTextAlignmentLeft);
             body->setColor(th::pal().text);
             // shrink until both sides fit inside the box
             auto size = body->getContentSize();
-            float scale = 0.65f;
+            float scale = th::sameLine(th::kGdText, th::fontText(), 0.65f);
             if (size.width > 0.f) scale = std::min(scale, (box.width - 16.f) / size.width);
             if (size.height > 0.f) scale = std::min(scale, (box.height - 12.f) / size.height);
             body->setScale(scale);
@@ -57,7 +57,7 @@ namespace atlas {
         auto laterSprite = CCNode::create();
         laterSprite->setContentSize(size);
         laterSprite->addChild(th::panel(size, th::pal().inset, th::accent()), 0);
-        auto laterLabel = th::label("Later", "bigFont.fnt", 0.5f, th::pal().text);
+        auto laterLabel = th::labelGD("Later", true, 0.5f, th::pal().text);
         laterLabel->setPosition({size.width / 2.f, size.height / 2.f});
         laterSprite->addChild(laterLabel, 1);
         auto later = CCMenuItemSpriteExtra::create(laterSprite, this, menu_selector(UpdatePopup::onLater));

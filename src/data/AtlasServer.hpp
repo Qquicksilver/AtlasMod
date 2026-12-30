@@ -86,6 +86,7 @@ namespace atlas::server {
     // Nothing is uploaded unless settings::publishConsent() is Yes (checked in one place, AtlasServer.cpp publishNow).
     void publish();                // explicit publish button: gives consent; local 11 s gap + server errors are reported as text
     void autoPublish();            // only with consent, "Auto-publish" on + a GD login, when the content changed, throttled
+    void profileChanged();         // the own profile's data changed: autoPublish() a few seconds after the LAST call
     void visibilityChanged();      // after the visibility setting changed: autoPublish(), or a "saved, not published" hint
     void removeMine();             // DELETE /v1/profile, then turns auto-publish off
 

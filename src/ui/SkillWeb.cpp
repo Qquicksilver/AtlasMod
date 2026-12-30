@@ -142,7 +142,7 @@ namespace atlas {
                 std::string text = skills::kAxes[i].name;
                 if (showTiers && showData && tiers[i] > 0) text += fmt::format(" - T{}", tiers[i]);
                 auto color = strong ? th::pal().webStrong : weak ? th::pal().webWeakText : th::pal().webDot;
-                auto label = th::labelPx(text, strong ? "bigFont.fnt" : "chatFont.fnt", labelPx * 1.2f, labelScale, color);
+                auto label = th::labelPx(text, strong ? th::fontBold() : th::fontText(), labelPx * 1.2f, labelScale, color);
                 if (maxLabelWidth > 0.f) th::fitWidth(label, maxLabelWidth);
 
                 float a = angleOf(i);

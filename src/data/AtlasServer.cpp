@@ -30,6 +30,7 @@ namespace atlas::server {
         // The one place the server address lives.
         constexpr char const* kBaseUrl = "https://atlas-server.atlasgd.workers.dev";
 
+        constexpr int64_t kChangeDebounceSeconds = 5;
         constexpr int64_t kMinPublishGapSeconds = 11; // the server allows one write per 10 s
         constexpr int64_t kAutoRetryAfterFailSeconds = 60;
         constexpr char const* kLastHashKey = "account/last-hash"; // Mod saved value (decimal string), see sendPublish
@@ -792,6 +793,16 @@ namespace atlas::server {
             if (payload.hash == Mod::get()->getSavedValue<std::string>(kLastHashKey, "")) return; // nothing changed
         }
         publishNow(false);
+    }
+
+    // Several changes in a row (Completions tab) become one upload. The timer also runs after Atlas is closed; a game
+    // closed before it fires is caught up by the autoPublish() of the next profile page.
+    void profileChanged() {
+        static int generation = 0; // main thread only
+        int mine = ++generation;
+        later(kChangeDebounceSeconds, [mine] {
+            if (mine == generation) autoPublish();
+        });
     }
 
     void visibilityChanged() {

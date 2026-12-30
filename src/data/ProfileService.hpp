@@ -52,6 +52,7 @@ namespace atlas::profile {
         int levelID = 0;
         std::string name;
         int difficulty = 6; // GJDifficulty value 6..10 (6 = hard demon, 7 easy, 8 medium, 9 insane, 10 extreme)
+        int attempts = 0;   // GD's own attempt counter of the level
     };
 
     // THE hardness ranking (lower = harder; sorts first). Used by the top-3 cards, by hardest::check (HardestCheck) and
@@ -61,8 +62,12 @@ namespace atlas::profile {
     using RankKey = std::tuple<int, double, int>;
     RankKey rankKey(int pcPosition, int gddlTier, std::optional<double> rating, int difficulty);
 
-    // All completed online demons (no network).
+    // All completed online demons (no network), one entry per level id. Only the Completions tab (and the goal baseline,
+    // see Goals.cpp) uses this; everything that asks "has the player beaten it?" uses countedDemons().
     std::vector<LocalDemon> localDemons();
+
+    // localDemons() without the ones switched off on the Completions tab.
+    std::vector<LocalDemon> countedDemons();
 
     // Another player, filled from GD's GJUserScore (the profile popup). Nothing here comes from local save data.
     struct ViewedPlayer {
@@ -101,7 +106,7 @@ namespace atlas::profile {
     // data stays empty (name "" -> the page shows "Level <id>").
     TopCard cardForLevel(int levelID);
 
-    // Level names found online (GDDL search) are remembered under the Cache key "lvl-name-<id>" (looked up, none: "lvl-name-none2-<id>").
+    // Level names found online (GD or GDDL) are remembered by data/LevelNames (GDDL looked up, none: "lvl-name-none2-<id>").
     void rememberLevelName(int levelID, std::string const& name);
     bool levelNameKnown(int levelID); // true when a lookup was already stored (even an empty one)
 

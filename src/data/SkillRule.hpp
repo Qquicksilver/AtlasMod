@@ -34,6 +34,19 @@ namespace atlas::skills::rule {
         }
     }
 
+    // The skills of ONE level that can affect the web: the axis indexes of its top 3 tags, most votes first. Same rule
+    // as addLevel (a tag that is not on the web is skipped, not replaced), so 0 to 3 entries, never one twice.
+    inline std::vector<int> webAxes(std::array<int, kAxes> const& axisTags, std::vector<std::pair<int, int>> const& tags) {
+        std::vector<int> out;
+        for (size_t i = 0; i < tags.size() && i < kTopTags; i++) {
+            for (int a = 0; a < kAxes; a++) {
+                if (tags[i].first != axisTags[a]) continue;
+                if (std::find(out.begin(), out.end(), a) == out.end()) out.push_back(a);
+            }
+        }
+        return out;
+    }
+
     // Axis indexes, strongest first: higher tier, then more levels, then axis order.
     inline std::array<int, kAxes> strongestFirst(Scores const& scores) {
         std::array<int, kAxes> order;

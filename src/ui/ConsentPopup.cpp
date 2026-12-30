@@ -21,7 +21,7 @@ namespace atlas {
         if (!Popup::init(360.f, 240.f, "square02b_001.png")) return false;
         m_bgSprite->setColor(th::pal().panel); // Atlas surface instead of GD's brown box
 
-        auto title = th::label("Publish your profile?", "bigFont.fnt", 0.6f, th::pal().textStrong);
+        auto title = th::labelGD("Publish your profile?", true, 0.6f, th::pal().textStrong);
         th::fitWidth(title, 320.f);
         m_mainLayer->addChildAtPosition(title, Anchor::Top, {0.f, -28.f});
 
@@ -43,10 +43,10 @@ namespace atlas {
                 "Settings > Account.",
                 visibility
             ).c_str(),
-            "chatFont.fnt"
+            th::fontText()
         );
         body->setAlignment(kCCTextAlignmentLeft);
-        body->setScale(0.65f);
+        body->setScale(th::sameLine(th::kGdText, th::fontText(), 0.65f));
         body->setColor(th::pal().text);
         th::fitWidth(body, 320.f);
         m_mainLayer->addChildAtPosition(body, Anchor::Center, {0.f, 4.f});
@@ -55,7 +55,7 @@ namespace atlas {
         auto notNowSprite = CCNode::create();
         notNowSprite->setContentSize(size);
         notNowSprite->addChild(th::panel(size, th::pal().inset, th::accent()), 0);
-        auto notNowLabel = th::label("Not now", "bigFont.fnt", 0.5f, th::pal().text);
+        auto notNowLabel = th::labelGD("Not now", true, 0.5f, th::pal().text);
         notNowLabel->setPosition({size.width / 2.f, size.height / 2.f});
         notNowSprite->addChild(notNowLabel, 1);
         auto notNow = CCMenuItemSpriteExtra::create(notNowSprite, this, menu_selector(ConsentPopup::onNotNow));

@@ -1,5 +1,7 @@
 #include "Goals.hpp"
+#include "Completions.hpp"
 #include "GDDL.hpp"
+#include "LevelNames.hpp"
 #include "ProfileService.hpp"
 
 #include <Geode/Geode.hpp>
@@ -19,6 +21,8 @@ namespace atlas::goals {
             return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
         }
 
+        // The baseline of a goal: EVERY completion in the save, disabled ones too. Otherwise "disable, set the goal,
+        // enable again" would count an old completion as a new one.
         std::vector<int> completedIDs() {
             std::vector<int> ids;
             for (auto const& d : profile::localDemons()) ids.push_back(d.levelID);
@@ -127,6 +131,7 @@ namespace atlas::goals {
         g.startHardestTier = 0;
         auto tiers = gddl::cachedTiers();
         for (int id : g.baselineIDs) {
+            if (completions::isDisabled(id)) continue;
             if (auto it = tiers.find(id); it != tiers.end()) g.startHardestTier = std::max(g.startHardestTier, it->second);
         }
         if (existing) g.bestTierThatYear = existing->bestTierThatYear;
@@ -140,7 +145,7 @@ namespace atlas::goals {
 
     Summary evaluate() {
         Summary sum;
-        auto demons = profile::localDemons();
+        auto demons = profile::countedDemons();
         auto tiers = gddl::cachedTiers();
         auto tierOf = [&](int id) {
             auto it = tiers.find(id);
@@ -180,10 +185,15 @@ namespace atlas::goals {
                 }
                 continue;
             }
-            if (g.year < year || g.completed) continue; // history
+            // History, and every achieved goal: it stays achieved, also when the level that did it is disabled later.
+            if (g.year < year || g.completed) continue;
 
             std::unordered_set<int> baseline(g.baselineIDs.begin(), g.baselineIDs.end());
             int bestTier = g.bestTierThatYear;
+            // A disabled new completion may be where the stored best came from: start over from the counted ones.
+            for (int id : all) {
+                if (bestTier > 0 && completions::isDisabled(id) && !baseline.contains(id) && tierOf(id) >= bestTier) bestTier = 0;
+            }
             int doneID = 0, doneTier = -1;
             std::string doneName;
             for (auto const& d : demons) {
@@ -225,7 +235,8 @@ namespace atlas::goals {
 
     std::string title(Goal const& g) {
         if (g.kind == Kind::Level) {
-            return fmt::format("Beat {} or harder", g.levelName.empty() ? fmt::format("Level {}", g.levelID) : g.levelName);
+            auto name = g.levelName.empty() ? levelnames::remembered(g.levelID) : g.levelName;
+            return fmt::format("Beat {} or harder", name.empty() ? fmt::format("Level {}", g.levelID) : name);
         }
         return fmt::format("Beat a Tier {} demon", g.targetTier);
     }

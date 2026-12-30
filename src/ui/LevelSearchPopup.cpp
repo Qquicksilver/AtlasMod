@@ -54,23 +54,17 @@ namespace atlas {
     bool LevelSearchPopup::init(std::string title, std::function<void(gddl::SearchHit const&)> onPick) {
         if (!Popup::init(kW, kH)) return false;
         m_onPick = std::move(onPick);
-        this->setTitle(title);
+        this->setTitle(title, th::fontBold(), th::sameLine(th::kGdTitle, th::fontBold(), 0.7f));
 
-        m_input = TextInput::create(260.f, "Level name or ID", "chatFont.fnt");
+        m_input = th::textInput(260.f, "Level name or ID");
         m_input->setCommonFilter(CommonFilter::Any);
         m_input->setMaxCharCount(kNameMax);
         m_mainLayer->addChildAtPosition(m_input, Anchor::Top, {-44.f, -56.f});
 
-        auto searchBtn = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("Search"), this,
-            menu_selector(LevelSearchPopup::onSearch)
-        );
-        searchBtn->setScale(0.8f);
+        auto searchBtn = th::gradientButton({72.f, 28.f}, "Search", this, menu_selector(LevelSearchPopup::onSearch));
         m_buttonMenu->addChildAtPosition(searchBtn, Anchor::Top, {128.f, -56.f});
 
-        m_status = CCLabelBMFont::create("Type a level name or ID", "chatFont.fnt");
-        m_status->setScale(0.6f);
-        m_status->setOpacity(170);
+        m_status = th::labelGD("Type a level name or ID", false, 0.6f, ccc3(255, 255, 255), 170);
         m_mainLayer->addChildAtPosition(m_status, Anchor::Top, {0.f, -86.f});
 
         // Result rows are buttons in m_buttonMenu (tag 100 + index), removed again on every search.
@@ -138,13 +132,13 @@ namespace atlas {
             row->addChild(th::panel({kRowW, kRowH}, th::pal().inset, th::pal().borderField), 0);
 
             std::string name = hit.name.empty() ? fmt::format("Level {}", hit.id) : hit.name;
-            auto nameLabel = th::label(name, "bigFont.fnt", 1.f, th::pal().textHi);
-            nameLabel->setScale(15.f / th::lineHeight("bigFont.fnt"));
+            auto nameLabel = th::label(name, th::fontBold(), 1.f, th::pal().textHi);
+            nameLabel->setScale(15.f / th::lineHeight(th::fontBold()));
             nameLabel->setAnchorPoint({0.f, 0.5f});
             nameLabel->setPosition({8.f, kRowH / 2.f});
             std::string tier = hit.tier > 0 ? fmt::format("Tier {}", hit.tier) : "no tier";
-            auto tierLabel = th::label(tier, "chatFont.fnt", 1.f, th::pal().textDim);
-            tierLabel->setScale(13.f / th::lineHeight("chatFont.fnt"));
+            auto tierLabel = th::label(tier, th::fontText(), 1.f, th::pal().textDim);
+            tierLabel->setScale(13.f / th::lineHeight(th::fontText()));
             tierLabel->setAnchorPoint({1.f, 0.5f});
             tierLabel->setPosition({kRowW - 8.f, kRowH / 2.f});
             // "POSSIBLE HARDEST" tag in the row's top-right corner; the tier label then sits left of it.

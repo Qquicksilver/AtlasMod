@@ -13,7 +13,7 @@ namespace atlas::hardest {
     enum class Verdict { PossibleHardest, NotHarder, Beaten, Unknown };
 
     // gdDifficulty: GJDifficulty demon value 6..10 (6 hard, 7 easy, 8 medium, 9 insane, 10 extreme); 0 = not a demon / unknown.
-    // Rules, in order: completed -> Beaten; not a demon -> Unknown; no completed demons -> PossibleHardest; level has no
+    // Rules, in order: completed (and not switched off on the Completions tab) -> Beaten; not a demon -> Unknown; no completed demons -> PossibleHardest; level has no
     // Pointercrate position and no cached GDDL tier while the current hardest has one -> Unknown; otherwise the keys are
     // compared (strictly better than the current hardest -> PossibleHardest, else NotHarder).
     Verdict check(int levelID, int gdDifficulty);

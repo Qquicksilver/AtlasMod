@@ -3,6 +3,7 @@
 #include "Theme.hpp"
 #include "AtlasLayer.hpp"
 #include "../audio/AtlasMusic.hpp"
+#include "../hooks/GDBackgrounds.hpp"
 #include "../data/AtlasServer.hpp"
 #include "../data/Settings.hpp"
 #include "../data/Update.hpp"
@@ -78,7 +79,7 @@ namespace atlas {
         };
 
         CCLabelBMFont* lab(std::string const& t, bool bold, float px, float s, ccColor3B color) {
-            return th::labelPx(t, bold ? "bigFont.fnt" : "chatFont.fnt", px * kLine, s, color);
+            return th::labelPx(t, bold ? th::fontBold() : th::fontText(), px * kLine, s, color);
         }
 
         float labW(CCNode* n) {
@@ -217,6 +218,7 @@ namespace atlas {
         y += kVolumeH + kCardGap;     // Pulse intensity
         y += kVolumeH + kCardGap;     // Pulse sync offset
         y += kVolumeH + kCardGap;     // Panel opacity
+        y += kSwitchCardH + kCardGap; // Swap all BGs with reactive
         y += kMusicBaseH + (custom ? kMusicFolderH : 0.f) + kCardGap;
         y += kSwitchCardH + kCardGap;
         y += kVolumeH + kCardGap;     // Background music volume
@@ -303,7 +305,7 @@ namespace atlas {
             case update::Status::Off: state = "Update checks are off"; break;
             case update::Status::Available:
                 state = update::latestText() + " available";
-                stateColor = th::kBlueTo;
+                stateColor = th::blueText();
                 break;
             case update::Status::Checking: state = "Checking for updates..."; break;
             case update::Status::UpToDate: state = "Up to date"; break;
@@ -380,7 +382,7 @@ namespace atlas {
             menu->setContentSize({rw, rh});
             row->addChild(menu, 2);
             // red #DC2626 -> #F87171, white bold text (+ the accent outline every gradient button has)
-            auto sprite = th::gradientSpriteColored({rw, rh}, "RESET APPEARANCE SETTINGS", th::kRedFrom, th::kRedTo);
+            auto sprite = th::gradientSpriteColored({rw, rh}, "RESET APPEARANCE SETTINGS", th::kButtonRedFrom, th::kButtonRedTo);
             auto btn = CCMenuItemSpriteExtra::create(sprite, this, menu_selector(SettingsPage::onReset));
             btn->setPosition({rw / 2.f, rh / 2.f});
             menu->addChild(btn);
@@ -533,6 +535,18 @@ namespace atlas {
             sec.node->addChild(bar, 4);
         }
         top += kVolumeH + kCardGap;
+
+        // ---- Swap all BGs with reactive (GD's own menus, hooks/GDBackgrounds) ----
+        {
+            auto sec = makeSec(layer, m_contentH, s, top, kSwitchCardH, pal.panel, pal.border);
+            put(sec.node, lab("Swap all BGs with reactive", true, 16.f, s, pal.textHi), sec.x(kInner), sec.y(26.f));
+            auto desc = lab("Uses the reactive background in GD's menus too. Shops, vaults and the chest room stay the same.",
+                            false, 12.f, s, pal.textSub);
+            th::fitWidth(put(sec.node, desc, sec.x(kInner), sec.y(48.f)), sec.x(sec.w - 2.f * kInner - 66.f));
+            addItem(sec, makeSwitch(settings::swapGdBackgrounds(), s), menu_selector(SettingsPage::onToggleSwapBackgrounds), this,
+                    sec.w - kInner - 26.f, kSwitchCardH / 2.f);
+        }
+        top += kSwitchCardH + kCardGap;
 
         // ---- Background music ----
         {
@@ -718,7 +732,7 @@ namespace atlas {
                 col = okColor();
             } else if (!server::verifyText().empty()) { // the last "Verify now" failed
                 text = server::verifyText();
-                if (server::verifyIsError()) col = th::kRedTo;
+                if (server::verifyIsError()) col = th::redText();
             } else {
                 text = "Not verified yet";
             }
@@ -731,7 +745,7 @@ namespace atlas {
         }
         if (m_publishLine.label) {
             setLine(m_publishLine.label, m_publishLine.baseScale, m_publishLine.maxWidth, server::statusText(),
-                    server::statusIsError() ? th::kRedTo : pal.textSub);
+                    server::statusIsError() ? th::redText() : pal.textSub);
         }
         // Deleting turns auto-publish off: redraw the switch (deferred one frame, the listener may run inside a callback).
         if (settings::autoPublishActive() != m_shownAutoPublish) this->rebuildLater();
@@ -879,7 +893,7 @@ namespace atlas {
             th::fitWidth(put(sec.node, desc, sec.x(kInner), sec.y(48.f)), sec.x(innerW));
             if (in) {
                 float remW = 270.f, bh = 38.f;
-                auto rem = th::gradientSpriteColored({remW * s, bh * s}, "Delete my online profile", th::kRedFrom, th::kRedTo);
+                auto rem = th::gradientSpriteColored({remW * s, bh * s}, "Delete my online profile", th::kButtonRedFrom, th::kButtonRedTo);
                 addItem(sec, rem, menu_selector(SettingsPage::onDeleteProfile), this, kInner + remW / 2.f, 98.f);
             }
             if (!in) dimCard(sec);
@@ -978,6 +992,12 @@ namespace atlas {
         if (m_onTheme) m_onTheme(); // surfaces change from translucent to opaque (or back): the scene rebuilds itself
     }
 
+    void SettingsPage::onToggleSwapBackgrounds(CCObject*) {
+        settings::setSwapGdBackgrounds(!settings::swapGdBackgrounds());
+        gdbg::refresh();
+        this->rebuildLater();
+    }
+
     void SettingsPage::onMode(CCObject* sender) {
         int v = static_cast<CCNode*>(sender)->getTag();
         if (v < 0 || v > 2) return;
@@ -1022,11 +1042,12 @@ namespace atlas {
         createQuickPopup(
             "Reset appearance",
             "Put <cy>every</c> appearance setting back to its default?\n"
-            "(accent color, light mode, reactive background, the background music options and level thumbnails)",
+            "(accent color, light mode, reactive backgrounds, the background music options and level thumbnails)",
             "Cancel", "Reset",
             [weak](FLAlertLayer*, bool yes) {
                 if (!yes) return;
                 settings::resetAppearance();
+                gdbg::refresh();
                 th::setLight(settings::light());
                 th::setAccent(th::hex(settings::accent()));
                 music::refresh(); // mode, folder, muffle and volume apply immediately

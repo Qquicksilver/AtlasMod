@@ -18,6 +18,7 @@ namespace atlas::gdusers {
     // Same secret / host / request style as GDServer.cpp (getGJUserInfo20): plain http, form body, no User-Agent.
     static constexpr char const* kSecret = "Wmfd2893gb7";
     static constexpr char const* kUrl = "http://www.boomlings.com/database/getGJUsers20.php";
+    static constexpr char const* kInfoUrl = "http://www.boomlings.com/database/getGJUserInfo20.php";
 
     namespace {
         std::string asciiLower(std::string s) {
@@ -102,6 +103,24 @@ namespace atlas::gdusers {
             }
             if (sawUser) r.status = Status::NotFound; // parsed users, none matched exactly
             return r;                                 // else unparsable -> Failed
+        }
+
+        // getGJUserInfo20: one user as "key:value" pairs; "-1" = no such account.
+        Result parseAccountResponse(std::string const& rawBody, int accountID) {
+            Result r;
+            auto body = trim(rawBody);
+            if (body == "-1") {
+                r.status = Status::NotFound;
+                return r;
+            }
+            if (body.empty() || body[0] == '<' || body[0] == '-' || body.find(':') == std::string::npos) return r; // Failed
+            auto kv = parseKeyValues(body);
+            if (!kv.contains(1)) return r;
+            auto player = profile::viewedFromServerKeys(kv);
+            if (player.accountID != accountID) return r;
+            r.status = Status::Found;
+            r.player = std::move(player);
+            return r;
         }
 
         std::string encode(Result const& r) {
@@ -222,16 +241,23 @@ namespace atlas::gdusers {
             cache::markAttempt(key);
 
             // GD servers reject requests with a User-Agent; none is set (Http.cpp only sets it when asked to).
+            int account = name.size() > 1 && name[0] == '#' ? std::atoi(name.c_str() + 1) : 0;
+
             http::Request req;
-            req.url = kUrl;
+            req.url = account > 0 ? kInfoUrl : kUrl;
             req.post = true;
             req.headers.emplace_back("Content-Type", "application/x-www-form-urlencoded");
             req.timeoutSecs = 15;
-            req.body = fmt::format("secret={}&str={}&page=0&gameVersion=22&binaryVersion=45&gdw=0", kSecret, urlEncode(name));
+            req.body = account > 0
+                ? fmt::format("secret={}&targetAccountID={}&gameVersion=22&binaryVersion=45&gdw=0", kSecret, account)
+                : fmt::format("secret={}&str={}&page=0&gameVersion=22&binaryVersion=45&gdw=0", kSecret, urlEncode(name));
 
-            http::send(std::move(req), [key, wanted](web::WebResponse res) {
+            http::send(std::move(req), [key, wanted, account](web::WebResponse res) {
                 Result r;
-                if (res.ok()) r = parseResponse(res.string().unwrapOr(""), wanted);
+                if (res.ok()) {
+                    auto body = res.string().unwrapOr("");
+                    r = account > 0 ? parseAccountResponse(body, account) : parseResponse(body, wanted);
+                }
                 if (r.status != Status::Failed) cache::store(key, encode(r));
                 finish(r);
             });

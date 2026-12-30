@@ -1,12 +1,16 @@
 #include "ProfileService.hpp"
 #include "Cache.hpp"
+#include "Completions.hpp"
 #include "GDDL.hpp"
+#include "LevelNames.hpp"
 #include "Pointercrate.hpp"
+#include "Text.hpp"
 
 #include <Geode/Geode.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <tuple>
+#include <unordered_map>
 
 using namespace geode::prelude;
 
@@ -68,6 +72,7 @@ namespace atlas::profile {
         std::vector<LocalDemon> out;
         auto arr = GameLevelManager::sharedState()->getCompletedLevels(false);
         if (!arr) return out;
+        std::unordered_map<int, size_t> seen; // level id -> index in out (GD can hold a level twice, e.g. a daily copy)
         for (auto level : CCArrayExt<GJGameLevel*>(arr)) {
             int id = level->m_levelID.value();
             if (id <= 0 || level->m_levelType == GJLevelType::Editor) continue;
@@ -75,12 +80,41 @@ namespace atlas::profile {
             if (!isDemon) continue;
             LocalDemon d;
             d.levelID = id;
-            d.name = std::string(level->m_levelName.c_str());
+            d.name = text::sanitize(std::string(level->m_levelName.c_str()), false); // printable ASCII, as the font has it
+            d.attempts = std::max(0, static_cast<int>(level->m_attempts.value()));
             // Same mapping the GDDL Integration mod uses: 0 = hard demon (6), 3..6 -> 7..10.
             int dd = level->m_demonDifficulty;
             d.difficulty = dd == 0 ? 6 : dd + 4;
+            if (auto it = seen.find(id); it != seen.end()) {
+                out[it->second].attempts = std::max(out[it->second].attempts, d.attempts);
+                if (out[it->second].name.empty()) out[it->second].name = std::move(d.name);
+                continue;
+            }
+            seen.emplace(id, out.size());
             out.push_back(std::move(d));
         }
+
+        // GD drops the data (and name) of many levels: names remembered online, then the Pointercrate list.
+        std::unordered_map<int, std::string> listed;
+        bool listedBuilt = false;
+        for (auto& d : out) {
+            if (!d.name.empty()) continue;
+            d.name = levelnames::remembered(d.levelID);
+            if (!d.name.empty()) continue;
+            if (!listedBuilt) {
+                listedBuilt = true;
+                for (auto const& demon : pointercrate::demons()) {
+                    if (demon.levelID > 0) listed.emplace(demon.levelID, demon.name);
+                }
+            }
+            if (auto it = listed.find(d.levelID); it != listed.end()) d.name = it->second;
+        }
+        return out;
+    }
+
+    std::vector<LocalDemon> countedDemons() {
+        auto out = localDemons();
+        std::erase_if(out, [](LocalDemon const& d) { return completions::isDisabled(d.levelID); });
         return out;
     }
 
@@ -168,7 +202,7 @@ namespace atlas::profile {
         s.stats.demons = p.demons;
         s.stats.moons = p.moons;
         s.stats.globalRank = p.globalRank;
-        s.pcTop100 = pointercrate::top100Rank(p.username);
+        s.pcTop100 = pointercrate::top100Rank(p.username, p.accountID);
         s.pcKnown = true;
         s.pcRank = s.pcTop100;
         s.pcHighest = s.pcTop100; // current matched rank only
@@ -194,14 +228,16 @@ namespace atlas::profile {
         }
 
         // --- Pointercrate rank (cache) + best ever ---
-        if (!s.username.empty()) {
+        // A name the known-accounts table gives to another account: nothing found by name belongs to this player.
+        bool nameTaken = pointercrate::nameBelongsToOther(s.username, s.accountID);
+        if (!s.username.empty() && !nameTaken) {
             if (auto r = pointercrate::cachedRank(s.username)) {
                 s.pcKnown = true;
                 s.pcRank = r->rank;
             }
         }
         // Top-100 name match: authoritative for the current rank.
-        s.pcTop100 = pointercrate::top100Rank(s.username);
+        s.pcTop100 = pointercrate::top100Rank(s.username, s.accountID);
         if (s.pcTop100 > 0) {
             s.pcKnown = true;
             s.pcRank = s.pcTop100;
@@ -213,12 +249,12 @@ namespace atlas::profile {
             mod->setSavedValue<int>("best-pointercrate-rank", saved);
         }
         int best = saved;
-        int hof = pointercrate::hallOfFameRank(s.username);
+        int hof = nameTaken ? 0 : pointercrate::hallOfFameRank(s.username);
         if (hof > 0 && (best == 0 || hof < best)) best = hof;
         s.pcHighest = best;
 
         // --- top 3 hardest ---
-        auto demons = localDemons();
+        auto demons = countedDemons();
         s.completedDemons = static_cast<int>(demons.size());
         auto list = pointercrate::cachedList();
         auto tiers = gddl::cachedTiers();
@@ -263,13 +299,13 @@ namespace atlas::profile {
         if (levelID <= 0) return;
         // "Nothing found" has its own key: the "" entries that versions before 1.0.1 stored under lvl-name- came from
         // unread API v4 answers and are ignored.
-        auto const key = name.empty() ? "lvl-name-none2-" : "lvl-name-";
-        cache::store(key + std::to_string(levelID), name);
+        if (name.empty()) cache::store("lvl-name-none2-" + std::to_string(levelID), name);
+        else levelnames::remember({{levelID, name}});
     }
 
     bool levelNameKnown(int levelID) {
-        auto name = cache::load("lvl-name-" + std::to_string(levelID));
-        return (name && !name->empty()) || cache::load("lvl-name-none2-" + std::to_string(levelID)).has_value();
+        return !levelnames::remembered(levelID).empty() ||
+               cache::load("lvl-name-none2-" + std::to_string(levelID)).has_value();
     }
 
     TopCard cardForLevel(int levelID) {
@@ -284,13 +320,11 @@ namespace atlas::profile {
             c.name = it->second.name;
             c.thumbUrl = it->second.thumbnail;
         }
-        if (c.name.empty()) {
-            if (auto remembered = cache::load("lvl-name-" + std::to_string(levelID))) c.name = *remembered;
-        }
+        if (c.name.empty()) c.name = levelnames::remembered(levelID);
         if (c.name.empty()) {
             // Only has data when the viewer has this level in their own save.
             if (auto glm = GameLevelManager::sharedState()) {
-                if (auto level = glm->getSavedLevel(levelID)) c.name = std::string(level->m_levelName.c_str());
+                if (auto level = glm->getSavedLevel(levelID)) c.name = text::sanitize(std::string(level->m_levelName.c_str()), false);
             }
         }
         auto tiers = gddl::cachedTiers();
@@ -320,10 +354,17 @@ namespace atlas::profile {
             gdserver::fetch(snap.accountID, [](bool ok) { if (ok) notify(); });
         }
 
+        // Names of the own top 3 that GD's save no longer has.
+        std::vector<int> nameless;
+        for (auto const& card : snap.top) {
+            if (card.filled && card.name.empty()) nameless.push_back(card.levelID);
+        }
+        levelnames::resolve(nameless, [] { notify(); });
+
         // 3. Top 3 hardest: Pointercrate list first, then GDDL tiers for the rest.
         if (snap.completedDemons > 0) {
             auto startGddl = [] {
-                auto ids = gddlCandidates(localDemons());
+                auto ids = gddlCandidates(countedDemons());
                 if (!ids.empty() && gddl::needsRefresh(ids)) {
                     gddl::fetchMissing(ids, [] { notify(); }, [] {});
                 }

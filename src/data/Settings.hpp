@@ -53,6 +53,12 @@ namespace atlas::settings {
     int panelOpacity();         // 20..100
     void setPanelOpacity(int percent);
 
+    // "Swap all BGs with reactive": the reactive background in GD's own menus too (hooks/GDBackgrounds). Independent of
+    // reactive() and of light mode.
+    constexpr bool kDefaultSwapGdBackgrounds = false;
+    bool swapGdBackgrounds();
+    void setSwapGdBackgrounds(bool value);
+
     // Load level thumbnails (levelthumbs.prevter.me and the Pointercrate thumbnail URLs). Off = Atlas never requests an
     // image; the striped placeholder stays.
     bool thumbnails();

@@ -68,7 +68,7 @@ namespace atlas::skills {
     // ---- skill web ------------------------------------------------------------------
     Web compute() {
         Web web;
-        auto demons = profile::localDemons();
+        auto demons = profile::countedDemons();
         auto tiers = gddl::cachedTiers();
         auto const& tags = gddl::cachedTags();
 
@@ -210,7 +210,7 @@ namespace atlas::skills {
         listener() = std::move(onChange);
         if (running() || usedLookups() >= kMaxNewLookups) return;
 
-        auto demons = profile::localDemons();
+        auto demons = profile::countedDemons();
         // Hardest in-game difficulty first.
         std::stable_sort(demons.begin(), demons.end(), [](auto const& a, auto const& b) {
             return tabForDifficulty(a.difficulty) > tabForDifficulty(b.difficulty);
@@ -407,7 +407,7 @@ namespace atlas::skills {
             }
         }
 
-        for (auto const& d : profile::localDemons()) job->completed.insert(d.levelID);
+        for (auto const& d : profile::countedDemons()) job->completed.insert(d.levelID);
         queryStep(job);
     }
 }

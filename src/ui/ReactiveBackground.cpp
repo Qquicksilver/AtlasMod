@@ -26,6 +26,31 @@ namespace atlas {
             }
             return 0.f;
         }
+
+        struct SharedPulse {
+            MusicPulse pulse;
+            int users = 0;
+            unsigned frame = 0;
+            bool sampled = false;
+            float value = 0.f;
+            bool active = false;
+        };
+
+        // Never destroyed: at game exit FMOD may already be gone when static destructors run.
+        SharedPulse& shared() {
+            static auto* s = new SharedPulse;
+            return *s;
+        }
+
+        void sample(float dt) {
+            auto& s = shared();
+            unsigned frame = CCDirector::get()->getTotalFrames();
+            if (s.sampled && frame == s.frame) return;
+            s.sampled = true;
+            s.frame = frame;
+            s.value = s.pulse.update(dt);
+            s.active = s.pulse.mode() != MusicPulse::Mode::None;
+        }
     }
 
     float ReactiveBackground::levelForPulse(float pulse) {
@@ -59,8 +84,9 @@ namespace atlas {
         return tex;
     }
 
-    ReactiveBackground* ReactiveBackground::create(CCSize size) {
+    ReactiveBackground* ReactiveBackground::create(CCSize size, bool gdMenu) {
         auto ret = new ReactiveBackground();
+        ret->m_gdMenu = gdMenu;
         if (ret->init(size)) {
             ret->autorelease();
             return ret;
@@ -70,7 +96,27 @@ namespace atlas {
     }
 
     ReactiveBackground::~ReactiveBackground() {
-        m_pulse.shutdown(); // (also done by ~MusicPulse; explicit so the order is clear)
+        this->drop();
+    }
+
+    void ReactiveBackground::hold() {
+        if (m_holding) return;
+        m_holding = true;
+        shared().users++;
+    }
+
+    void ReactiveBackground::drop() {
+        if (!m_holding) return;
+        m_holding = false;
+        auto& s = shared();
+        if (--s.users > 0) return;
+        s.pulse.shutdown(); // worker thread stopped, GD's metering put back as it was
+        s.sampled = false;
+    }
+
+    void ReactiveBackground::onEnter() {
+        CCNode::onEnter();
+        this->hold();
     }
 
     bool ReactiveBackground::init(CCSize size) {
@@ -117,8 +163,7 @@ namespace atlas {
     }
 
     void ReactiveBackground::onExit() {
-        // Atlas closes: worker thread stopped, GD's metering put back as it was
-        m_pulse.shutdown();
+        this->drop();
         m_level = 0.f;
         CCNode::onExit();
     }
@@ -129,11 +174,13 @@ namespace atlas {
         // GD's pulse for the music that is audible in the current mode; Off / nothing playing = invisible glow.
         float pulse = 0.f;
         bool active = false;
-        if (settings::reactive()) {
-            pulse = m_pulse.update(dt);
-            active = m_pulse.mode() != MusicPulse::Mode::None;
+        if (m_gdMenu ? settings::swapGdBackgrounds() : settings::reactive()) {
+            this->hold();
+            sample(dt);
+            pulse = shared().value;
+            active = shared().active;
         } else {
-            m_pulse.shutdown();
+            this->drop();
         }
         if (!active) {
             m_level = 0.f;

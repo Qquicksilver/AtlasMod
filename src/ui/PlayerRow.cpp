@@ -36,7 +36,7 @@ namespace atlas::ui {
             auto node = CCNode::create();
             node->setContentSize({size, size});
             node->addChild(th::accentOutline({size, size}), 0);
-            auto l = th::labelPx("GD", "bigFont.fnt", 18.f, s, th::pal().heading);
+            auto l = th::labelPx("GD", th::fontBold(), 18.f, s, th::pal().heading);
             th::fitWidth(l, size * 0.8f);
             l->setPosition({size / 2.f, size / 2.f});
             node->addChild(l, 1);
@@ -80,13 +80,13 @@ namespace atlas::ui {
         float textX = spec.iconX + spec.iconBox + 16.f;
         parts.textMaxW = ((gdX - kButtonD / 2.f) - 16.f - textX) * s;
 
-        parts.nameLabel = th::labelPx(spec.name, "bigFont.fnt", spec.namePx * kLine, s, th::pal().textStrong);
+        parts.nameLabel = th::labelPx(spec.name, th::fontBold(), spec.namePx * kLine, s, th::pal().textStrong);
         parts.nameLabel->setAnchorPoint({0.f, 0.5f});
         parts.nameLabel->setPosition({textX * s, rowH - spec.nameTop * s});
         th::fitWidth(parts.nameLabel, parts.textMaxW);
         row->addChild(parts.nameLabel, 3);
 
-        parts.sub = th::labelPx(" ", "chatFont.fnt", 12.f * kLine, s, th::pal().textMuted);
+        parts.sub = th::labelPx(" ", th::fontText(), 12.f * kLine, s, th::pal().textMuted);
         parts.sub->setAnchorPoint({0.f, 0.5f});
         parts.sub->setPosition({textX * s, rowH - spec.subTop * s});
         row->addChild(parts.sub, 3);

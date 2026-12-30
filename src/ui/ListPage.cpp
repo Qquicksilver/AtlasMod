@@ -7,6 +7,7 @@
 #include "../data/Settings.hpp"
 #include "../data/AtlasServer.hpp"
 #include "../data/HardestCheck.hpp"
+#include "../data/KnownAccounts.hpp"
 #include "../data/ProfileService.hpp"
 
 #include <algorithm>
@@ -52,7 +53,7 @@ namespace atlas {
                                                                         "Player List"};
 
         CCLabelBMFont* lab(std::string const& t, bool bold, float px, float s, ccColor3B color) {
-            return th::labelPx(t, bold ? "bigFont.fnt" : "chatFont.fnt", px * kLine, s, color);
+            return th::labelPx(t, bold ? th::fontBold() : th::fontText(), px * kLine, s, color);
         }
 
         float labW(CCNode* n) {
@@ -218,7 +219,7 @@ namespace atlas {
 
         // ---- data of this build ----
         m_beaten.clear();
-        for (auto const& d : profile::localDemons()) m_beaten.insert(d.levelID);
+        for (auto const& d : profile::countedDemons()) m_beaten.insert(d.levelID);
 
         auto const& all = pc::demons();
         int beatenMain = 0;
@@ -657,7 +658,9 @@ namespace atlas {
         for (auto const& p : list) {
             PlayerRow r;
             r.pc = p;
-            r.gdName = pc::stripClanTag(p.name);
+            // A player in the known-accounts table is looked up by account id ("#<id>", see GDUsers), not by name.
+            int known = accounts::accountFor(accounts::kKnownAccounts, p.id);
+            r.gdName = known > 0 ? fmt::format("#{}", known) : pc::stripClanTag(p.name);
             m_prows.push_back(std::move(r));
         }
 

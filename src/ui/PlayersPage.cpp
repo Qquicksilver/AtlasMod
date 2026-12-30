@@ -32,7 +32,7 @@ namespace atlas {
         constexpr size_t kNameMax = 20;     // GD user names are shorter than this
 
         CCLabelBMFont* lab(std::string const& t, bool bold, float px, float s, ccColor3B color) {
-            return th::labelPx(t, bold ? "bigFont.fnt" : "chatFont.fnt", px * kLine, s, color);
+            return th::labelPx(t, bold ? th::fontBold() : th::fontText(), px * kLine, s, color);
         }
 
         CCLabelBMFont* put(CCNode* parent, CCLabelBMFont* l, float x, float y, float ax = 0.f, int z = 4) {
@@ -110,7 +110,7 @@ namespace atlas {
         // TextInput is 30 units high: built at the matching width, then scaled to the design height.
         float inputW = kContentW - kButtonW - 12.f;
         float k = kSearchH * s / 30.f;
-        m_input = TextInput::create(inputW * s / k, "Search a player by name", "chatFont.fnt");
+        m_input = th::textInput(inputW * s / k, "Search a player by name");
         m_input->setCommonFilter(CommonFilter::Any);
         m_input->setMaxCharCount(kNameMax);
         m_input->setScale(k);
@@ -251,7 +251,7 @@ namespace atlas {
         }
 
         std::string name = text::sanitize(m_result.username, false);
-        if (int rank = pointercrate::top100Rank(m_result.username); rank > 0) name = fmt::format("#{} {}", rank, name);
+        if (int rank = pointercrate::top100Rank(m_result.username, m_result.accountID); rank > 0) name = fmt::format("#{} {}", rank, name);
 
         ui::PlayerRowSpec spec;
         spec.s = s;

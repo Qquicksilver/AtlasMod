@@ -40,7 +40,7 @@ namespace atlas {
         constexpr char const* kSep = " - ";
 
         CCLabelBMFont* lab(std::string const& t, bool bold, float px, float s, ccColor3B color) {
-            return th::labelPx(t, bold ? "bigFont.fnt" : "chatFont.fnt", px * kLine, s, color);
+            return th::labelPx(t, bold ? th::fontBold() : th::fontText(), px * kLine, s, color);
         }
 
         float labW(CCNode* n) {

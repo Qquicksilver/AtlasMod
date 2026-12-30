@@ -43,7 +43,7 @@ namespace atlas {
 
     // Highlighted pill (accent outline) or a plain dark pill; light text in both.
     static CCNode* makePill(std::string const& text, float designH, float unit, bool light, float padding, float& outW) {
-        auto lbl = th::labelPx(text, "bigFont.fnt", designH * 0.62f, unit, th::pal().heading);
+        auto lbl = th::labelPx(text, th::fontBold(), designH * 0.62f, unit, th::pal().heading);
         float w = lbl->getContentSize().width * lbl->getScale() + padding * 2.f * unit;
         float h = designH * unit;
         auto node = CCNode::create();
@@ -297,7 +297,7 @@ namespace atlas {
         std::string shownName = text::sanitize(m_snap.username, false);
         if (shownName.empty()) shownName = "Player";
         if (m_snap.pcTop100 > 0) shownName = fmt::format("#{} {}", m_snap.pcTop100, shownName); // top-100 match
-        auto name = th::labelPx(shownName, "bigFont.fnt", 44.f, m_u);
+        auto name = th::labelPx(shownName, th::fontBold(), 44.f, m_u);
         name->setAnchorPoint({0.f, 0.5f});
         name->setPosition({nameX, Y(kHeadY + 30.f)});
         th::fitWidth(name, X(300.f));
@@ -318,7 +318,7 @@ namespace atlas {
         else if (m_snap.pcRank > 0) sub = fmt::format("Pointercrate #{}", m_snap.pcRank);
         else if (m_snap.pcKnown) sub = "Not on the Pointercrate ranking";
         else sub = "Checking Pointercrate...";
-        auto subLabel = th::labelPx(sub, "chatFont.fnt", 20.f, m_u, th::pal().textMuted);
+        auto subLabel = th::labelPx(sub, th::fontText(), 20.f, m_u, th::pal().textMuted);
         subLabel->setAnchorPoint({0.f, 0.5f});
         subLabel->setPosition({nameX, Y(kHeadY + 62.f)});
         th::fitWidth(subLabel, X(340.f));
@@ -326,7 +326,7 @@ namespace atlas {
 
         // A full profile that is private: only friends (and the owner) get to see it.
         if (this->viewingAtlasProfile() && m_srv.visibility == "private") {
-            auto note = th::labelPx("Private profile - visible to friends", "chatFont.fnt", 16.f, m_u, th::pal().textMuted);
+            auto note = th::labelPx("Private profile - visible to friends", th::fontText(), 16.f, m_u, th::pal().textMuted);
             note->setAnchorPoint({0.f, 0.5f});
             note->setPosition({nameX, Y(kHeadY + 86.f)});
             th::fitWidth(note, X(340.f));
@@ -350,18 +350,18 @@ namespace atlas {
         }
 
         float rightX = X(kColW - kMargin);
-        auto cap = th::labelPx("BEST LEADERBOARD RANK", "bigFont.fnt", 14.f, m_u, th::pal().textMuted);
+        auto cap = th::labelPx("BEST LEADERBOARD RANK", th::fontBold(), 14.f, m_u, th::pal().textMuted);
         cap->setAnchorPoint({1.f, 0.5f});
         cap->setPosition({rightX, Y(kHeadY + 16.f)});
         layer->addChild(cap, 5);
 
-        auto big = th::labelPx(rankText, "bigFont.fnt", 54.f, m_u);
+        auto big = th::labelPx(rankText, th::fontBold(), 54.f, m_u);
         big->setAnchorPoint({1.f, 0.5f});
         big->setPosition({rightX, Y(kHeadY + 52.f)});
         th::fitWidth(big, X(220.f));
         layer->addChild(big, 5);
 
-        auto cat = th::labelPx(category, "chatFont.fnt", 20.f, m_u, th::pal().text);
+        auto cat = th::labelPx(category, th::fontText(), 20.f, m_u, th::pal().text);
         cat->setAnchorPoint({1.f, 0.5f});
         cat->setPosition({rightX, Y(kHeadY + 86.f)});
         layer->addChild(cat, 5);
@@ -371,7 +371,7 @@ namespace atlas {
     void ProfilePage::addLimitedNote() {
         auto layer = m_scroll->m_contentLayer;
         std::string text = m_srv.visibility == "closed" ? "This profile is closed" : "This profile is private";
-        auto label = th::labelPx(text, "chatFont.fnt", 22.f, m_u, th::pal().textMuted);
+        auto label = th::labelPx(text, th::fontText(), 22.f, m_u, th::pal().textMuted);
         label->setAnchorPoint({0.f, 0.5f});
         label->setPosition({X(kMargin), Y(kChipsY + 56.f)});
         th::fitWidth(label, X(kColW - 2.f * kMargin));
@@ -386,12 +386,12 @@ namespace atlas {
         auto layer = m_scroll->m_contentLayer;
         float x = X(kMargin);
         float cy = Y(kChipsY);
+        std::vector<std::pair<CCNode*, float>> chips; // chip, width
         auto place = [&](std::string const& text, bool highlight) {
             float w = 0.f;
             auto chip = this->makeChip(text, highlight, w);
-            chip->setPosition({x + w / 2.f, cy});
+            chips.emplace_back(chip, w);
             layer->addChild(chip, 5);
-            x += w + 8.f * m_u;
         };
 
         // The best category (the only one with a rank) is highlighted.
@@ -403,6 +403,18 @@ namespace atlas {
             place("MOONS  " + withCommas(m_snap.stats.moons), false);
         }
         if (m_snap.pcRank > 0) place("POINTERCRATE  #" + std::to_string(m_snap.pcRank), false);
+
+        // one row: shrunk together when large numbers would make it wider than the column
+        float total = 0.f;
+        for (auto const& [chip, w] : chips) total += w;
+        float gap = 8.f * m_u;
+        float room = X(kColW - 2.f * kMargin) - gap * static_cast<float>(chips.empty() ? 0 : chips.size() - 1);
+        float shrink = total > room ? room / total : 1.f;
+        for (auto const& [chip, w] : chips) {
+            chip->setScale(shrink);
+            chip->setPosition({x + w * shrink / 2.f, cy});
+            x += w * shrink + gap;
+        }
     }
 
     // ---- skillchart -------------------------------------------------------------------
@@ -471,7 +483,7 @@ namespace atlas {
         section->setContentSize(layer->getContentSize());
         layer->addChild(section, 3);
 
-        auto heading = th::labelPx("SKILLCHART", "bigFont.fnt", 18.f, m_u, th::pal().textMuted);
+        auto heading = th::labelPx("SKILLCHART", th::fontBold(), 18.f, m_u, th::pal().textMuted);
         heading->setAnchorPoint({0.f, 0.5f});
         heading->setPosition({X(kMargin), Y(kRowTop - 20.f)});
         section->addChild(heading, 2);
@@ -531,7 +543,7 @@ namespace atlas {
             panel->addChild(skillWeb, 2);
             if (!any) {
                 auto note = th::labelPx(m_fillState == FillState::Loading ? "Reading their hardest..." : "No skill data yet",
-                                        "chatFont.fnt", 15.f, m_u, th::pal().text);
+                                        th::fontText(), 15.f, m_u, th::pal().text);
                 th::fitWidth(note, pw - 24.f * m_u);
                 note->setPosition({pw / 2.f, L(252.f)});
                 panel->addChild(note, 3);
@@ -552,7 +564,7 @@ namespace atlas {
             std::string msg = skills::scanning() ? "Reading your demons..."
                 : web.readFailed ? skills::kReadFailedText
                 : web.unlocked ? "No skill tags on your demons yet" : skills::kLockedText;
-            auto note = th::labelPx(msg, "chatFont.fnt", 15.f, m_u, th::pal().text);
+            auto note = th::labelPx(msg, th::fontText(), 15.f, m_u, th::pal().text);
             th::fitWidth(note, pw - 24.f * m_u);
             note->setPosition({pw / 2.f, L(252.f)});
             panel->addChild(note, 3);
@@ -638,7 +650,7 @@ namespace atlas {
         // Name
         std::string name = card.filled ? card.name : (m_snap.completedDemons == 0 ? "No completions yet" : "-");
         if (name.empty()) name = "Level " + std::to_string(card.levelID);
-        auto nameLabel = th::labelPx(name, "bigFont.fnt", 26.f, m_u, card.filled ? th::pal().heading : th::pal().textMuted);
+        auto nameLabel = th::labelPx(name, th::fontBold(), 26.f, m_u, card.filled ? th::pal().heading : th::pal().textMuted);
         nameLabel->setAnchorPoint({0.f, 0.5f});
         nameLabel->setPosition({textX, ch / 2.f - 2.f * m_u});
         th::fitWidth(nameLabel, textW);
@@ -654,7 +666,7 @@ namespace atlas {
             meta.clear();
             for (size_t i = 0; i < parts.size(); i++) meta += (i ? "  |  " : "") + parts[i];
         }
-        auto metaLabel = th::labelPx(meta, "chatFont.fnt", 19.f, m_u, th::pal().textMuted);
+        auto metaLabel = th::labelPx(meta, th::fontText(), 19.f, m_u, th::pal().textMuted);
         metaLabel->setAnchorPoint({0.f, 0.5f});
         metaLabel->setPosition({textX, 22.f * m_u});
         th::fitWidth(metaLabel, textW);
@@ -663,7 +675,7 @@ namespace atlas {
 
     void ProfilePage::addTopThree() {
         auto layer = m_scroll->m_contentLayer;
-        auto heading = th::labelPx("TOP 3 HARDEST", "bigFont.fnt", 18.f, m_u, th::pal().textMuted);
+        auto heading = th::labelPx("TOP 3 HARDEST", th::fontBold(), 18.f, m_u, th::pal().textMuted);
         heading->setAnchorPoint({0.f, 0.5f});
         heading->setPosition({X(kMargin + kLeftW + kRowGap), Y(kRowTop - 20.f)});
         layer->addChild(heading, 5);
@@ -679,7 +691,7 @@ namespace atlas {
         panel->setPosition({X(kMargin), Y(kAboutTop + kAboutH)});
         layer->addChild(panel, 3);
 
-        auto title = th::labelPx("ABOUT ME", "bigFont.fnt", 18.f, m_u, th::pal().textMuted);
+        auto title = th::labelPx("ABOUT ME", th::fontBold(), 18.f, m_u, th::pal().textMuted);
         title->setAnchorPoint({0.f, 0.5f});
         title->setPosition({18.f * m_u, ph - 26.f * m_u});
         panel->addChild(title, 4);
@@ -688,11 +700,11 @@ namespace atlas {
         // Printable ASCII + newline only (server text and old saved text alike) before it reaches a label.
         std::string text = text::sanitize(theirs ? m_srv.about : Mod::get()->getSavedValue<std::string>("about-me", ""));
         bool empty = text.empty();
-        float bodyScale = 22.f * m_u / th::lineHeight("chatFont.fnt");
+        float bodyScale = 22.f * m_u * th::capFactor(th::fontText()) / th::lineHeight(th::fontText());
         float wrapWidth = (pw - 36.f * m_u) / bodyScale; // width is in unscaled font units
         auto body = CCLabelBMFont::create(
             empty ? (theirs ? "Nothing written yet." : "Tap Edit to write something about yourself.") : text.c_str(),
-            "chatFont.fnt", wrapWidth, kCCTextAlignmentLeft
+            th::fontText(), wrapWidth, kCCTextAlignmentLeft
         );
         body->setScale(bodyScale);
         body->setAnchorPoint({0.f, 1.f});

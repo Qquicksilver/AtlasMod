@@ -266,6 +266,8 @@ namespace atlas {
                 }
             }
         }
+        // GD switches metering off itself when a level ends; a menu background that still needs it switches it on again
+        if (!fm->m_metering) fm->enableMetering();
         return fm->m_metering;
     }
 
@@ -273,7 +275,8 @@ namespace atlas {
         if (!m_gdOwn) return;
         auto fm = engine();
         if (fm) {
-            if (!m_gdPrevMetering) fm->disableMetering();
+            // never under a level or the editor: their pulse objects need it, and may have started before we let go
+            if (!m_gdPrevMetering && !PlayLayer::get() && !LevelEditorLayer::get()) fm->disableMetering();
             if (m_mainTouched && fm->m_mainDSP) fm->m_mainDSP->setMeteringEnabled(m_mainPrevIn, false);
         }
         m_gdOwn = false;

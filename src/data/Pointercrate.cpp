@@ -1,4 +1,5 @@
 #include "Pointercrate.hpp"
+#include "KnownAccounts.hpp"
 #include "Cache.hpp"
 #include "Http.hpp"
 #include "Text.hpp"
@@ -246,16 +247,21 @@ namespace atlas::pointercrate {
         return trimSpaces(s);
     }
 
-    int top100Rank(std::string const& gdUsername) {
+    int top100Rank(std::string const& gdUsername, int accountID) {
         auto wanted = asciiLower(trimSpaces(gdUsername));
-        if (wanted.empty()) return 0;
-        int best = 0;
+        return accounts::bestRank(top100(), accounts::kKnownAccounts, accountID, [&](RankedPlayer const& p) {
+            return !wanted.empty() && asciiLower(stripClanTag(p.name)) == wanted;
+        });
+    }
+
+    bool nameBelongsToOther(std::string const& gdUsername, int accountID) {
+        auto wanted = asciiLower(trimSpaces(gdUsername));
+        if (wanted.empty()) return false;
         for (auto const& p : top100()) {
-            if (p.rank < 1 || p.rank > 100) continue;
-            if (asciiLower(stripClanTag(p.name)) != wanted) continue;
-            if (best == 0 || p.rank < best) best = p.rank;
+            int owner = accounts::accountFor(accounts::kKnownAccounts, p.id);
+            if (owner > 0 && owner != accountID && asciiLower(stripClanTag(p.name)) == wanted) return true;
         }
-        return best;
+        return false;
     }
 
     // ---- former #1 -----------------------------------------------------------

@@ -51,6 +51,7 @@ namespace atlas {
         void onToggleMuffle(cocos2d::CCObject*);
         void onToggleReactive(cocos2d::CCObject*);
         void onToggleThumbnails(cocos2d::CCObject*);
+        void onToggleSwapBackgrounds(cocos2d::CCObject*);
         void onToggleUpdates(cocos2d::CCObject*);
         void onReportBug(cocos2d::CCObject*);
 

@@ -4,9 +4,11 @@
 #include "../data/Settings.hpp"
 
 #include <Geode/Geode.hpp>
+#include <Geode/ui/TextInput.hpp>
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
 // Atlas look: monochrome silver on black (dark) or on white (light). Every colour a page uses comes from the
@@ -203,6 +205,36 @@ namespace atlas::theme {
         return ccc4f(c.r / 255.f, c.g / 255.f, c.b / 255.f, a);
     }
 
+    // ---- fonts ---------------------------------------------------------------------------------------------------
+    // Atlas draws its text in Montserrat (resources/fonts, licence OFL.txt next to it; mod.json "resources"."fonts",
+    // built into a BMFont by the Geode CLI). These two functions are the only place that names the fonts. If a font
+    // cannot be loaded, GD's old one is used instead. The charset is printable ASCII: all text reaching a label is.
+    inline constexpr char const* kGdBold = "bigFont.fnt";
+    inline constexpr char const* kGdText = "chatFont.fnt";
+    inline constexpr char const* kGdTitle = "goldFont.fnt"; // only as a size reference (popup titles)
+
+    // A missing / unreadable .fnt makes CCLabelBMFont::create return null, or a label without a line height.
+    inline bool fontUsable(char const* font) {
+        auto probe = CCLabelBMFont::create("Ag", font);
+        return probe && probe->getContentSize().height > 0.f;
+    }
+    inline char const* fontBold() {
+        static char const* font = fontUsable("atlasBold.fnt"_spr) ? "atlasBold.fnt"_spr : kGdBold;
+        return font;
+    }
+    inline char const* fontText() {
+        static char const* font = fontUsable("atlasText.fnt"_spr) ? "atlasText.fnt"_spr : kGdText;
+        return font;
+    }
+
+    // Design sizes are CSS font sizes and a "line" is 1.2 x that size. Montserrat's own line (what the BMFont reports)
+    // is 1.219 em = (ascender 968 + descender 251) / 1000, so a label has to be 1.219 / 1.2 larger than "make the
+    // line fit" for its capitals (0.7 em) to be 0.7 x the CSS size. GD's fonts keep a factor of 1.
+    inline float capFactor(char const* font) {
+        bool own = std::string_view(font) != kGdBold && std::string_view(font) != kGdText;
+        return own ? 1.219f / 1.2f : 1.f;
+    }
+
     inline CCLabelBMFont* label(std::string const& text, char const* font, float scale,
                                 ccColor3B color = pal().heading, GLubyte opacity = 255) {
         auto l = CCLabelBMFont::create(text.c_str(), font);
@@ -309,19 +341,41 @@ namespace atlas::theme {
     inline CCLabelBMFont* labelPx(std::string const& text, char const* font, float designPx, float unit,
                                   ccColor3B color = pal().heading, GLubyte opacity = 255) {
         auto l = label(text, font, 1.f, color, opacity);
-        l->setScale(designPx * unit / lineHeight(font));
+        l->setScale(designPx * unit * capFactor(font) / lineHeight(font));
         return l;
     }
 
+    // For places laid out in GD units (popups): the scale that gives `font` the line height `gdFont` has at `gdScale`.
+    inline float sameLine(char const* gdFont, char const* font, float gdScale) {
+        return gdScale * lineHeight(gdFont) / lineHeight(font);
+    }
+
+    // label() sized like GD's bigFont (bold) / chatFont at `gdScale`.
+    inline CCLabelBMFont* labelGD(std::string const& text, bool bold, float gdScale, ccColor3B color = pal().heading,
+                                  GLubyte opacity = 255) {
+        char const* font = bold ? fontBold() : fontText();
+        return label(text, font, sameLine(bold ? kGdBold : kGdText, font, gdScale), color, opacity);
+    }
+
+    // A one-line geode::TextInput with the Atlas text font, the same size on screen as TextInput::create(width, ...)
+    // with chatFont (height = line x 0.6 + 8, text at 0.6, placeholder at 0.5 of that font).
+    inline TextInput* textInput(float width, std::string placeholder) {
+        float line = lineHeight(kGdText);
+        auto input = TextInput::create(CCSize{width, line * 0.6f + 8.f}, std::move(placeholder), fontText());
+        input->setFontScale(sameLine(kGdText, fontText(), 0.6f));
+        input->setPlaceholderScale(sameLine(kGdText, fontText(), 0.5f));
+        return input;
+    }
+
     // The "POSSIBLE HARDEST" pill used everywhere (Atlas pages, GD's level cells and the level info screen), so all
-    // places look the same: amber fill (palette.possibleHardest), dark text, 1-unit darker outline, bigFont.
+    // places look the same: amber fill (palette.possibleHardest), dark text, 1-unit darker outline, the bold font.
     // `scale` = GD units per design pixel (Atlas pages pass their `s` / unit); the pill is 20 design px high. The returned
     // node has its real size in contentSize (anchor 0.5, 0.5), so callers lay it out with getContentSize() and must not
     // scale it again.
     inline CCNode* possibleHardestTag(float scale) {
         float h = 20.f * scale;
-        auto lbl = label("POSSIBLE HARDEST", "bigFont.fnt", 1.f, ccc3(0x1B, 0x14, 0x05));
-        lbl->setScale(h * 0.5f / lineHeight("bigFont.fnt"));
+        auto lbl = label("POSSIBLE HARDEST", fontBold(), 1.f, ccc3(0x1B, 0x14, 0x05));
+        lbl->setScale(h * 0.62f / lineHeight(fontBold()));
         float w = lbl->getContentSize().width * lbl->getScale() + h * 0.9f;
 
         auto fill = pal().possibleHardest;
@@ -358,6 +412,15 @@ namespace atlas::theme {
     inline ccColor3B const kBlueTo = ccc3(0x60, 0xA5, 0xFA);
     inline ccColor3B const kRedFrom = ccc3(0xDC, 0x26, 0x26);
     inline ccColor3B const kRedTo = ccc3(0xF8, 0x71, 0x71);
+    // Gradients of the buttons themselves: white text has no font outline, so both ends keep a 4.5:1 contrast
+    // (#1D4ED8 6.7, #2A6BE8 4.8, #B91C1C 6.5, #DC2626 4.8).
+    inline ccColor3B const kButtonBlueFrom = ccc3(0x1D, 0x4E, 0xD8);
+    inline ccColor3B const kButtonBlueTo = ccc3(0x2A, 0x6B, 0xE8);
+    inline ccColor3B const kButtonRedFrom = ccc3(0xB9, 0x1C, 0x1C);
+    inline ccColor3B const kButtonRedTo = ccc3(0xDC, 0x26, 0x26);
+    // Blue / red TEXT on the page (not on a button): the darker shade on light surfaces.
+    inline ccColor3B blueText() { return isLight() ? kBlueFrom : kBlueTo; }
+    inline ccColor3B redText() { return isLight() ? kRedFrom : kRedTo; }
 
     // ---- selected / highlighted look ---------------------------------------------------------------------------
     // Selected tabs and options and highlighted pills are an OUTLINE with light text (pal().heading), never a light
@@ -421,8 +484,8 @@ namespace atlas::theme {
         return clip;
     }
 
-    // Gradient button used for everything that opens a level or another page (blue #2563EB -> #60A5FA) and for the
-    // reset button (red #DC2626 -> #F87171): horizontal gradient clipped to a rounded rect, white bold text, and a
+    // Gradient button used for everything that opens a level or another page (kButtonBlue*) and for the
+    // reset button (kButtonRed*): horizontal gradient clipped to a rounded rect, white bold text, and a
     // 1.5px outline in the accent colour. Returns a node of exactly `size` (anchor 0.5, 0.5); wrap it in a
     // CCMenuItemSpriteExtra yourself or use gradientButton() below. `dimmed` greys it out (loading state).
     inline CCNode* gradientSpriteColored(CCSize size, std::string const& text, ccColor3B from, ccColor3B to,
@@ -432,13 +495,15 @@ namespace atlas::theme {
         node->setAnchorPoint({0.5f, 0.5f});
 
         float o = outlineW();
-        node->addChild(rounded(size, accent(), dimmed ? 120 : 255), 0);
-        auto fill = gradientFill({size.width - 2.f * o, size.height - 2.f * o}, from, to, dimmed ? 120 : 255);
+        // dimmed on a light page: less see-through, or the white text disappears
+        GLubyte dim = isLight() ? 185 : 120;
+        node->addChild(rounded(size, accent(), dimmed ? dim : 255), 0);
+        auto fill = gradientFill({size.width - 2.f * o, size.height - 2.f * o}, from, to, dimmed ? dim : 255);
         fill->setPosition({o, o});
         node->addChild(fill, 1);
 
-        auto l = label(text, "bigFont.fnt", 1.f, kWhite, dimmed ? 190 : 255);
-        float h = lineHeight("bigFont.fnt");
+        auto l = label(text, fontBold(), 1.f, kWhite, dimmed ? 210 : 255);
+        float h = lineHeight(fontBold());
         l->setScale(size.height * 0.48f / h);
         fitWidth(l, size.width - size.height * 0.6f);
         l->setPosition({size.width / 2.f, size.height / 2.f});
@@ -447,7 +512,7 @@ namespace atlas::theme {
     }
 
     inline CCNode* gradientSprite(CCSize size, std::string const& text, bool dimmed = false) {
-        return gradientSpriteColored(size, text, kBlueFrom, kBlueTo, dimmed);
+        return gradientSpriteColored(size, text, kButtonBlueFrom, kButtonBlueTo, dimmed);
     }
 
     inline CCMenuItemSpriteExtra* gradientButton(CCSize size, std::string const& text, CCObject* target,

@@ -22,6 +22,7 @@ namespace atlas::music {
     //  - GD: GD's menu music. group = m_backgroundMusicChannel, path = the file GD plays on music channel 0 resolved to
     //    a full path ("" when it is not playing / not found), posMs = getMusicTimeMS(0), loops = true.
     //  - None: Off, GD's music paused by us, Atlas closed. Never the master group.
+    //    Exception: with "Swap all BGs with reactive" on, a closed Atlas reports GD's music (listening only).
     // Read-only: this module never touches the caller's DSPs.
     enum class PulseKind { None, GD, Custom };
     struct PulseSource {

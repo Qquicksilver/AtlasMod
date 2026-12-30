@@ -18,6 +18,7 @@ namespace atlas::settings {
         constexpr char const* kPanelOpacity = "appearance/panel-opacity";
         constexpr char const* kPulseOffset = "appearance/reactive-offset-ms";
         constexpr char const* kThumbnails = "appearance/thumbnails";
+        constexpr char const* kSwapGdBgs = "appearance/swap-gd-backgrounds";
 
         constexpr char const* kCheckUpdates = "updates/check";
 
@@ -67,6 +68,14 @@ namespace atlas::settings {
     }
     void setPanelOpacity(int percent) {
         Mod::get()->setSavedValue<int64_t>(kPanelOpacity, static_cast<int64_t>(std::clamp(percent, kMinPanelOpacity, 100)));
+        g_revision++;
+    }
+
+    bool swapGdBackgrounds() {
+        return Mod::get()->getSavedValue<bool>(kSwapGdBgs, kDefaultSwapGdBackgrounds);
+    }
+    void setSwapGdBackgrounds(bool value) {
+        Mod::get()->setSavedValue<bool>(kSwapGdBgs, value);
         g_revision++;
     }
 
@@ -135,6 +144,7 @@ namespace atlas::settings {
         setPulseOffsetMs(kDefaultPulseOffset);
         setPanelOpacity(kDefaultPanelOpacity);
         setThumbnails(kDefaultThumbnails);
+        setSwapGdBackgrounds(kDefaultSwapGdBackgrounds);
     }
 
     bool checkUpdates() {

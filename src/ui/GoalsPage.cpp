@@ -6,8 +6,10 @@
 #include "../data/Settings.hpp"
 #include "../data/GDDL.hpp"
 #include "../data/HardestCheck.hpp"
+#include "../data/LevelNames.hpp"
 #include "../data/ProfileService.hpp"
 #include "../data/Skills.hpp"
+#include "../data/Text.hpp"
 
 #include <Geode/utils/base64.hpp>
 #include <algorithm>
@@ -40,7 +42,7 @@ namespace atlas {
 
         // ---- small helpers -------------------------------------------------------------
         CCLabelBMFont* lab(std::string const& t, bool bold, float px, float s, ccColor3B color) {
-            return th::labelPx(t, bold ? "bigFont.fnt" : "chatFont.fnt", px * kLine, s, color);
+            return th::labelPx(t, bold ? th::fontBold() : th::fontText(), px * kLine, s, color);
         }
 
         float labW(CCNode* n) {
@@ -176,11 +178,11 @@ namespace atlas {
         // reliably in GD), so long descriptions stay inside the column. Lines are joined with '\n'; anything
         // past maxLines is cut with "...". A single word wider than the column is broken by characters.
         CCLabelBMFont* wrappedLabel(std::string text, float px, float s, float width, ccColor3B color, int maxLines) {
-            float lh = th::lineHeight("chatFont.fnt");
-            float scale = px * kLine * s / lh;
+            float lh = th::lineHeight(th::fontText());
+            float scale = px * kLine * s * th::capFactor(th::fontText()) / lh;
             float maxW = width * s / scale; // available width in unscaled font units
 
-            auto measure = CCLabelBMFont::create("", "chatFont.fnt");
+            auto measure = CCLabelBMFont::create("", th::fontText());
             auto widthOf = [&](std::string const& str) {
                 measure->setString(str.c_str());
                 return measure->getContentSize().width;
@@ -237,7 +239,7 @@ namespace atlas {
             }
             if (joined.empty()) joined = " ";
 
-            auto l = CCLabelBMFont::create(joined.c_str(), "chatFont.fnt");
+            auto l = CCLabelBMFont::create(joined.c_str(), th::fontText());
             l->setAlignment(kCCTextAlignmentLeft);
             l->setScale(scale);
             l->setColor(color);
@@ -294,6 +296,15 @@ namespace atlas {
             if (auto self = weak.lock()) self->rebuild(false);
         });
         this->rebuild(true);
+        // Names GD's save no longer has: the hardest demon shown here and the levels of achieved goals.
+        std::vector<int> nameless;
+        if (m_sum.hardestID > 0 && m_sum.hardestName.empty()) nameless.push_back(m_sum.hardestID);
+        for (auto const& g : goals::load()) {
+            if (g.completed && g.completedLevelName.empty() && g.completedLevelID > 0) nameless.push_back(g.completedLevelID);
+        }
+        levelnames::resolve(nameless, [weak] {
+            if (auto self = weak.lock()) self->rebuild(false);
+        });
         return true;
     }
 
@@ -318,12 +329,12 @@ namespace atlas {
 
         if (level) {
             t.haveLevel = true;
-            std::string name = std::string(level->m_levelName.c_str());
+            std::string name = text::sanitize(std::string(level->m_levelName.c_str()), false);
             if (!name.empty()) {
                 t.name = name;
                 if (name != goals::targetName()) goals::setTarget(t.id, name);
             }
-            t.desc = decodeDescription(std::string(level->m_levelDesc.c_str()));
+            t.desc = text::sanitize(decodeDescription(std::string(level->m_levelDesc.c_str())));
             bool demon = level->m_demon.value() > 0 || level->m_stars.value() == 10;
             if (demon) {
                 int dd = level->m_demonDifficulty; // same mapping as profile::localDemons (GDDL mod LevelInfoLayer.cpp:152)
@@ -799,7 +810,8 @@ namespace atlas {
 
             std::string detail;
             if (g.completed) {
-                std::string name = g.completedLevelName.empty() ? (g.completedLevelID > 0 ? fmt::format("Level {}", g.completedLevelID) : std::string("a demon")) : g.completedLevelName;
+                std::string done = g.completedLevelName.empty() ? levelnames::remembered(g.completedLevelID) : g.completedLevelName;
+                std::string name = done.empty() ? (g.completedLevelID > 0 ? fmt::format("Level {}", g.completedLevelID) : std::string("a demon")) : done;
                 detail = g.completedTier > 0 ? fmt::format("with {}{}Tier {}", name, kSep, g.completedTier) : fmt::format("with {}", name);
             } else {
                 detail = g.bestTierThatYear > 0 ? fmt::format("best that year: Tier {}", g.bestTierThatYear) : std::string("best that year: none rated");

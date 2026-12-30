@@ -42,7 +42,7 @@ namespace atlas::hardest {
             s.tiers = gddl::cachedTiers();
             s.ratings = gddl::cachedRatings();
 
-            for (auto const& d : profile::localDemons()) {
+            for (auto const& d : profile::countedDemons()) {
                 s.beaten.insert(d.levelID);
                 int pos = 0, tier = 0;
                 std::optional<double> exact;

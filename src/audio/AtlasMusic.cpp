@@ -377,8 +377,11 @@ namespace atlas::music {
     PulseSource pulseSource() {
         PulseSource out;
         auto& s = st();
-        if (s.users <= 0) return out;
-        auto mode = settings::musicMode();
+        // Atlas closed: only the "Swap all BGs with reactive" backgrounds in GD's menus ask. They listen to whatever GD
+        // plays; Atlas' music settings do not apply there and nothing is acquired or changed.
+        bool open = s.users > 0;
+        if (!open && !settings::swapGdBackgrounds()) return out;
+        auto mode = open ? settings::musicMode() : settings::MusicMode::GDMenu;
         if (mode == settings::MusicMode::Off) return out;
         auto fm = engine();
         if (mode == settings::MusicMode::Custom && s.customActive && s.group) {
@@ -396,6 +399,7 @@ namespace atlas::music {
         }
         // GD menu music (also the fallback of Custom when there is nothing to play), unless we paused it
         if (s.gdPaused || !fm || !fm->m_backgroundMusicChannel) return out;
+        if (!open && fm->m_musicVolume <= 0.f) return out; // nothing audible
         out.kind = PulseKind::GD;
         out.group = fm->m_backgroundMusicChannel;
         out.loops = true;

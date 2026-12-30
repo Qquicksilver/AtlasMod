@@ -1,5 +1,6 @@
 #include "AtlasLayer.hpp"
 #include "AdvisorPage.hpp"
+#include "CompletionsPage.hpp"
 #include "ConsentPopup.hpp"
 #include "GoalsPage.hpp"
 #include "ListPage.hpp"
@@ -30,6 +31,7 @@ namespace atlas {
         constexpr NavItem kNavTop[] = {
             {"Profile", AtlasLayer::TabProfile}, {"List", AtlasLayer::TabList}, {"Players", AtlasLayer::TabPlayers},
             {"Advisor", AtlasLayer::TabAdvisor}, {"Goals", AtlasLayer::TabGoals},
+            {"Completions", AtlasLayer::TabCompletions},
         };
         constexpr NavItem kNavBottom = {"Settings", AtlasLayer::TabSettings};
     }
@@ -298,7 +300,7 @@ namespace atlas {
             logo->setPosition({40.f * u, headerY});
             sidebar->addChild(logo, 3);
         }
-        auto name = th::labelPx("A T L A S", "bigFont.fnt", 26.f, u, th::pal().heading);
+        auto name = th::labelPx("A T L A S", th::fontBold(), 26.f, u, th::pal().heading);
         name->setAnchorPoint({0.f, 0.5f});
         name->setPosition({70.f * u, headerY});
         th::fitWidth(name, (kSidebarW - 70.f - 12.f) * u);
@@ -312,7 +314,8 @@ namespace atlas {
             auto pill = th::accentOutline({itemW, itemH});
             pill->setVisible(false);
             node->addChild(pill, 0);
-            auto text = th::labelPx(item.name, "bigFont.fnt", 21.f, u, th::pal().text);
+            auto text = th::labelPx(item.name, th::fontBold(), 21.f, u, th::pal().text);
+            th::fitWidth(text, itemW - 24.f * u);
             text->setAnchorPoint({0.f, 0.5f});
             text->setPosition({16.f * u, itemH / 2.f});
             node->addChild(text, 1);
@@ -406,6 +409,10 @@ namespace atlas {
             case TabGoals:
                 page = GoalsPage::create(size, m_unit);
                 id = "goals-page"_spr;
+                break;
+            case TabCompletions:
+                page = CompletionsPage::create(size, m_unit);
+                id = "completions-page"_spr;
                 break;
             case TabSettings: {
                 WeakRef<AtlasLayer> weak = this;

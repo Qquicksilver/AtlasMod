@@ -25,7 +25,7 @@ namespace atlas {
         static void push(std::optional<profile::ViewedPlayer> viewed = std::nullopt);
 
         // Sidebar tabs in display order. The enum value is the nav item's tag and the index into the pill / label arrays.
-        enum Tab : int { TabProfile, TabList, TabPlayers, TabAdvisor, TabGoals, TabSettings, TabCount };
+        enum Tab : int { TabProfile, TabList, TabPlayers, TabAdvisor, TabGoals, TabCompletions, TabSettings, TabCount };
 
         ~AtlasLayer() override;
 

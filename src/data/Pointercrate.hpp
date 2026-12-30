@@ -74,9 +74,13 @@ namespace atlas::pointercrate {
 
     // "[Clan] Name" -> "Name": strips ONE leading "[...]" tag and the spaces after it, then trims.
     std::string stripClanTag(std::string const& pointercrateName);
-    // Rank (1..100) of the entry whose stripped name equals the GD username (ASCII case-insensitive), best rank when
-    // several match, 0 = no match / list not loaded.
-    int top100Rank(std::string const& gdUsername);
+    // Rank (1..100) of a GD account in the top 100, 0 = none / list not loaded. An account in the known-accounts table
+    // (data/KnownAccounts.hpp) is found by its Pointercrate id, whatever its GD name is. Everyone else is matched by the
+    // stripped name (ASCII case-insensitive, best rank when several match), never against an entry that is in the table.
+    int top100Rank(std::string const& gdUsername, int accountID);
+
+    // True when the table says a top-100 player of this name is another GD account.
+    bool nameBelongsToOther(std::string const& gdUsername, int accountID);
 
     // ---- demon list --------------------------------------------------------
     // Two cached parts with their own timestamps:

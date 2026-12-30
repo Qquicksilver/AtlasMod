@@ -28,6 +28,9 @@ namespace atlas::gdusers {
     constexpr int64_t kNotFoundTtlSeconds = 24 * 3600;
     constexpr int kRequestGapMs = 250; // minimum gap between two requests
 
+    // A "name" of the form "#<account id>" (players from the known-accounts table) asks getGJUserInfo20.php for that
+    // account instead, in the same queue and cache.
+
     // Cache key of a (clan-tag free) name: "gd-user-" + ASCII-lowercased name.
     std::string cacheKey(std::string const& name);
 
