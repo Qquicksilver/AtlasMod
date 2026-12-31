@@ -4,7 +4,7 @@
 
 # Atlas
 
-A hub for your Geometry Dash demon progress: player profiles, skill charts, level advice, goals and the Pointercrate list, all in game.
+Atlas is a free Geometry Dash mod for Geode. It's a hub for your demon progress: player profiles, skill charts, level advice, goals and the Pointercrate list, all in game.
 
 Windows only. Needs Geometry Dash 2.2091 and [Geode](https://geode-sdk.org).
 
@@ -23,6 +23,8 @@ The Advisor and skill chart unlock once you've beaten a demon that has a tier on
 
 ## Install
 
+**[Watch the 1-minute install video](https://www.youtube.com/watch?v=CU0QUI9vNIo)**, or follow these steps. Don't double-click the file: it has to be installed from inside Geometry Dash.
+
 1. Install [Geode](https://geode-sdk.org/install) if you don't have it.
 2. Download `quicksilver.atlas.geode` from the [latest release](../../releases/latest).
 3. Start Geometry Dash, open Geode from the main menu and go to Geode's settings.
@@ -30,6 +32,8 @@ The Advisor and skill chart unlock once you've beaten a demon that has a tier on
 5. Open Atlas with its button on the main menu or the Create page.
 
 Atlas shows an "Update Atlas" button when a new version is out. The update is still installed from file: download the newer file and install it the same way.
+
+**"Couldn't check for updates"?** In Geode's settings, change **Web DNS Server** to **System** and restart the game. Atlas checks again within 6 hours, or you can download the latest version yourself.
 
 ## Your data
 
